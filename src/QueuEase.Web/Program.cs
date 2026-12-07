@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QueuEase.Data;
 using QueuEase.Data.Entities;
 using QueuEase.Data.Seeding;
+using QueuEase.Services.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,11 +35,45 @@ builder.Services.AddDbContext<QueuEaseDbContext>(options =>
 
 // Users and roles are stored in the same database through QueuEaseDbContext.
 builder.Services
-    .AddIdentity<ApplicationUser, IdentityRole>()
+    .AddIdentity<ApplicationUser, IdentityRole>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+        // The other password rules (digit, upper and lower case, symbol) are Identity's defaults.
+        options.Password.RequiredLength = 8;
+
+        // 5 wrong passwords lock the account for 5 minutes (protects against password guessing).
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+
+        // Only approved accounts may sign in; "approved" is defined in ApprovedUserConfirmation.
+        options.SignIn.RequireConfirmedAccount = true;
+    })
     .AddEntityFrameworkStores<QueuEaseDbContext>()
     .AddDefaultTokenProviders();
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<IUserConfirmation<ApplicationUser>, ApprovedUserConfirmation>();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+
+    // JavaScript cannot read the cookie, it is sent only over HTTPS
+    // and not with requests started by other sites.
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+
+    // One working day; every request moves the end forward.
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = true;
+});
+
+builder.Services.AddControllersWithViews(options =>
+{
+    // Every POST must carry the hidden token that <form> tag helpers add (protects against CSRF).
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+});
 
 var app = builder.Build();
 
@@ -46,6 +82,12 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<QueuEaseDbContext>();
     await db.Database.MigrateAsync();
+
+    if (seedDemoData)
+    {
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        await DemoUserSeeder.SeedAsync(db, userManager, app.Configuration["Seeding:DemoPassword"]);
+    }
 }
 
 if (!app.Environment.IsDevelopment())
