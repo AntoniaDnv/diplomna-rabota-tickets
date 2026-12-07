@@ -486,7 +486,7 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
-# Claude workspace
+# Local tool caches
 .superpowers/
 
 # Local planning notes (not part of the project)
