@@ -1,0 +1,34 @@
+/* Kiosk tablet: large touch targets, readable from a step away. */
+.kiosk-services {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem;
+}
+
+.kiosk-button {
+    width: 100%;
+    min-height: 7rem;
+    font-size: 1.75rem;
+}
+
+.kiosk-number {
+    font-size: 6rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+/* Printing: only the ticket itself, sized for a narrow receipt printer. */
+@media print {
+    .no-print {
+        display: none !important;
+    }
+
+    .kiosk-ticket {
+        width: 72mm;
+        margin: 0 auto;
+    }
+
+    .kiosk-number {
+        font-size: 3rem;
+    }
+}

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    @* The secret token is in the URL: never send it to other sites as the "Referer" header. *@
+    <meta name="referrer" content="no-referrer" />
+    @await RenderSectionAsync("Head", required: false)
+    <title>@ViewData["Title"] - QueuEase</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/kiosk.css" asp-append-version="true" />
+</head>
+<body class="kiosk">
+    @* No staff navigation: the kiosk is a public tablet. *@
+    <main class="container py-4">
+        @RenderBody()
+    </main>
+</body>
+</html>

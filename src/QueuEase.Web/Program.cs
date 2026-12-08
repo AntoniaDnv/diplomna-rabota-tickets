@@ -4,7 +4,11 @@ using Microsoft.EntityFrameworkCore;
 using QueuEase.Data;
 using QueuEase.Data.Entities;
 using QueuEase.Data.Seeding;
+using System.Threading.RateLimiting;
+using QueuEase.Services.Contracts;
 using QueuEase.Services.Identity;
+using QueuEase.Services.Implementations;
+using QueuEase.Web;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -69,6 +73,27 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.SlidingExpiration = true;
 });
 
+// Services read "now" from TimeProvider instead of DateTime.UtcNow, so tests can use a fixed time.
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<ITicketService, TicketService>();
+builder.Services.AddScoped<ILocationService, LocationService>();
+
+// The kiosk page is public, so issuing is limited per kiosk link: nobody can print thousands of tickets (spec 5.4).
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy(RateLimitPolicies.Kiosk, context => RateLimitPartition.GetFixedWindowLimiter(
+        partitionKey: context.Request.RouteValues["token"]?.ToString() ?? string.Empty,
+        factory: _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
+        return new ValueTask(context.HttpContext.Response.WriteAsync(
+            "Твърде много заявки. Опитайте отново след минута.", cancellationToken));
+    };
+});
+
 builder.Services.AddControllersWithViews(options =>
 {
     // Every POST must carry the hidden token that <form> tag helpers add (protects against CSRF).
@@ -99,6 +124,9 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
+
+// After UseRouting, so the limiter can read the {token} route value.
+app.UseRateLimiter();
 
 // Who are you? (reads the login cookie) must come before What may you do?
 app.UseAuthentication();

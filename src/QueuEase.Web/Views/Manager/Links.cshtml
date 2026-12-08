@@ -1,0 +1,35 @@
+@model LocationLinksDto
+@{
+    ViewData["Title"] = "Връзки на обекта";
+    var baseUrl = (string)ViewData["BaseUrl"]!;
+    var kioskUrl = $"{baseUrl}/kiosk/{Model.KioskToken}";
+    var boardUrl = $"{baseUrl}/board/{Model.BoardToken}";
+}
+
+<h1 class="h3 mb-1">Връзки на обекта</h1>
+<p class="text-muted mb-4">@Model.LocationName</p>
+
+<div class="alert alert-warning">
+    Тези връзки работят като ключове: който ги има, може да издава талони или да гледа таблото.
+    Не ги публикувайте.
+</div>
+
+<dl class="row">
+    <dt class="col-sm-3">Киоск</dt>
+    <dd class="col-sm-9">
+        <p class="mb-1">Отворете връзката веднъж на таблета на входа.</p>
+        <a href="@kioskUrl" target="_blank" rel="noopener noreferrer" class="text-break">@kioskUrl</a>
+    </dd>
+
+    <dt class="col-sm-3">Табло</dt>
+    <dd class="col-sm-9">
+        <p class="mb-1">Отворете връзката на екрана в чакалнята.</p>
+        <a href="@boardUrl" target="_blank" rel="noopener noreferrer" class="text-break">@boardUrl</a>
+    </dd>
+
+    <dt class="col-sm-3">Код за служители</dt>
+    <dd class="col-sm-9">
+        <p class="mb-1">Дайте го на новите служители, за да се регистрират към този обект.</p>
+        <code class="fs-5">@Model.JoinCode</code>
+    </dd>
+</dl>

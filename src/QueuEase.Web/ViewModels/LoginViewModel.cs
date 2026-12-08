@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace QueuEase.Web.Models;
+namespace QueuEase.Web.ViewModels;
 
 public class LoginViewModel
 {

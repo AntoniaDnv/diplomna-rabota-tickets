@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using QueuEase.Data.Entities;
-using QueuEase.Web.Models;
+using QueuEase.Web.ViewModels;
 
 namespace QueuEase.Web.Controllers;
 
