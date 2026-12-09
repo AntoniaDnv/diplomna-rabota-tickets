@@ -1,0 +1,30 @@
+@model KioskDto
+@{
+    Layout = "_KioskLayout";
+    ViewData["Title"] = Model.LocationName;
+    var token = Context.GetRouteValue("token");
+}
+
+<h1 class="text-center mb-2">@Model.LocationName</h1>
+<p class="text-center lead mb-4">Изберете услуга</p>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger text-center">@error</div>
+}
+
+@if (Model.Services.Count == 0)
+{
+    <p class="text-center text-muted">В момента няма активни услуги.</p>
+}
+
+<div class="kiosk-services">
+    @foreach (var service in Model.Services)
+    {
+        @* One small form per button. Disabling the button on submit stops a double tap from issuing two tickets. *@
+        <form asp-action="Issue" asp-route-token="@token" method="post" onsubmit="this.querySelector('button').disabled = true;">
+            <input type="hidden" name="serviceId" value="@service.Id" />
+            <button type="submit" class="btn btn-primary kiosk-button">@service.Name</button>
+        </form>
+    }
+</div>

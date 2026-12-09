@@ -1,8 +1,14 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QueuEase.Data;
 using QueuEase.Data.Entities;
 using QueuEase.Data.Seeding;
+using System.Threading.RateLimiting;
+using QueuEase.Services.Contracts;
+using QueuEase.Services.Identity;
+using QueuEase.Services.Implementations;
+using QueuEase.Web;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,11 +39,66 @@ builder.Services.AddDbContext<QueuEaseDbContext>(options =>
 
 // Users and roles are stored in the same database through QueuEaseDbContext.
 builder.Services
-    .AddIdentity<ApplicationUser, IdentityRole>()
+    .AddIdentity<ApplicationUser, IdentityRole>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+        // The other password rules (digit, upper and lower case, symbol) are Identity's defaults.
+        options.Password.RequiredLength = 8;
+
+        // 5 wrong passwords lock the account for 5 minutes (protects against password guessing).
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+
+        // Only approved accounts may sign in; "approved" is defined in ApprovedUserConfirmation.
+        options.SignIn.RequireConfirmedAccount = true;
+    })
     .AddEntityFrameworkStores<QueuEaseDbContext>()
     .AddDefaultTokenProviders();
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<IUserConfirmation<ApplicationUser>, ApprovedUserConfirmation>();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+
+    // JavaScript cannot read the cookie, it is sent only over HTTPS
+    // and not with requests started by other sites.
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+
+    // One working day; every request moves the end forward.
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = true;
+});
+
+// Services read "now" from TimeProvider instead of DateTime.UtcNow, so tests can use a fixed time.
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<ITicketService, TicketService>();
+builder.Services.AddScoped<ILocationService, LocationService>();
+
+// The kiosk page is public, so issuing is limited per kiosk link: nobody can print thousands of tickets (spec 5.4).
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy(RateLimitPolicies.Kiosk, context => RateLimitPartition.GetFixedWindowLimiter(
+        partitionKey: context.Request.RouteValues["token"]?.ToString() ?? string.Empty,
+        factory: _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
+        return new ValueTask(context.HttpContext.Response.WriteAsync(
+            "Твърде много заявки. Опитайте отново след минута.", cancellationToken));
+    };
+});
+
+builder.Services.AddControllersWithViews(options =>
+{
+    // Every POST must carry the hidden token that <form> tag helpers add (protects against CSRF).
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+});
 
 var app = builder.Build();
 
@@ -46,6 +107,12 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<QueuEaseDbContext>();
     await db.Database.MigrateAsync();
+
+    if (seedDemoData)
+    {
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        await DemoUserSeeder.SeedAsync(db, userManager, app.Configuration["Seeding:DemoPassword"]);
+    }
 }
 
 if (!app.Environment.IsDevelopment())
@@ -57,6 +124,9 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
+
+// After UseRouting, so the limiter can read the {token} route value.
+app.UseRateLimiter();
 
 // Who are you? (reads the login cookie) must come before What may you do?
 app.UseAuthentication();
