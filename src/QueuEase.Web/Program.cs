@@ -77,6 +77,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<ITicketService, TicketService>();
 builder.Services.AddScoped<ILocationService, LocationService>();
+builder.Services.AddScoped<IWorkplaceService, WorkplaceService>();
 
 // The kiosk page is public, so issuing is limited per kiosk link: nobody can print thousands of tickets (spec 5.4).
 builder.Services.AddRateLimiter(options =>
