@@ -17,6 +17,30 @@
     line-height: 1.1;
 }
 
+/* Board: a TV in the waiting room, read from across the room. */
+.board-title {
+    font-size: 2.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.board-calls {
+    font-size: 2.5rem;
+}
+
+.board-calls th {
+    font-size: 1.25rem;
+    color: #6c757d;
+}
+
+.board-latest td {
+    background-color: #fff3cd;
+    font-weight: 700;
+}
+
+.board-queues {
+    font-size: 1.5rem;
+}
+
 /* Printing: only the ticket itself, sized for a narrow receipt printer. */
 @media print {
     .no-print {
