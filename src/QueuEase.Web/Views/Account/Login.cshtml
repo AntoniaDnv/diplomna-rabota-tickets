@@ -3,34 +3,39 @@
     ViewData["Title"] = "Вход";
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-6 col-lg-4">
-        <h1 class="h3 mb-4">Вход за служители</h1>
+<div class="qe-auth">
+    <div class="qe-card p-4 p-md-5">
+        <h1>Вход за служители</h1>
+        <p class="qe-muted mb-4">Влезте с имейла и паролата от вашия акаунт.</p>
 
         @* The form tag helper adds the hidden antiforgery token automatically. *@
-        <form asp-action="Login" method="post">
-            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <form asp-action="Login" method="post" data-once novalidate>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
             <input type="hidden" asp-for="ReturnUrl" />
 
             <div class="mb-3">
                 <label asp-for="Email" class="form-label"></label>
                 <input asp-for="Email" class="form-control" autocomplete="username" />
-                <span asp-validation-for="Email" class="text-danger"></span>
+                <span asp-validation-for="Email" class="field-error"></span>
             </div>
 
-            <div class="mb-3">
+            <div class="mb-4">
                 <label asp-for="Password" class="form-label"></label>
-                <input asp-for="Password" class="form-control" autocomplete="current-password" />
-                <span asp-validation-for="Password" class="text-danger"></span>
+                <div class="qe-password">
+                    <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                    @* Shown only with JavaScript (site.js), because it only works with JavaScript. *@
+                    <button type="button" class="qe-password-toggle" data-password-toggle="Password" aria-pressed="false" aria-controls="Password" hidden>Покажи</button>
+                </div>
+                <span asp-validation-for="Password" class="field-error"></span>
             </div>
 
-            <button type="submit" class="btn btn-primary w-100">Вход</button>
+            <button type="submit" class="btn btn-primary btn-pill w-100 py-2">Вход</button>
         </form>
-
-        <p class="text-muted small mt-3">
-            Новите акаунти могат да влязат едва след одобрение от администратор или управител.
-        </p>
     </div>
+
+    <p class="qe-muted small text-center mt-3">
+        Новите акаунти могат да влязат едва след одобрение от администратор или управител.
+    </p>
 </div>
 
 @section Scripts {

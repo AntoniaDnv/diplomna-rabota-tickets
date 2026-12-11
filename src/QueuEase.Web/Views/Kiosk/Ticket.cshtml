@@ -3,22 +3,34 @@
     Layout = "_PublicLayout";
     ViewData["Title"] = Model.DisplayNumber;
     var token = Context.GetRouteValue("token");
+    const int returnAfterSeconds = 20;
 }
 
 @section Head {
-    @* After 20 seconds the tablet goes back to the service buttons for the next visitor. *@
-    <meta http-equiv="refresh" content="20;url=@Url.Action("Index", new { token })" />
+    @* Fallback if JavaScript is off: back to the service buttons for the next visitor. *@
+    <meta http-equiv="refresh" content="@returnAfterSeconds;url=@Url.Action("Index", new { token })" />
 }
 
-<div class="kiosk-ticket text-center">
-    <p class="lead mb-1">Вашият номер</p>
-    <div class="kiosk-number">@Model.DisplayNumber</div>
-    <p class="fs-4 mb-1">@Model.ServiceName</p>
-    <p class="text-muted">@Model.IssuedAtLocal.ToString("dd.MM.yyyy HH:mm")</p>
-    <p class="mt-3">Следете таблото в чакалнята.</p>
-</div>
+<div class="qe-screen">
+    <header class="qe-screen-header no-print">
+        <span class="qe-brand"><partial name="_Brand" /></span>
+        <div class="qe-time"><strong data-clock></strong></div>
+    </header>
 
-<div class="text-center mt-4 no-print">
-    <button type="button" class="btn btn-outline-secondary btn-lg me-2" onclick="window.print()">Печат</button>
-    <a class="btn btn-primary btn-lg" asp-action="Index" asp-route-token="@token">Нов талон</a>
+    <div class="ticket">
+        <div class="ticket-paper">
+            <p class="ticket-label">Вашият номер е</p>
+            <div class="ticket-number">@Model.DisplayNumber</div>
+            <p class="ticket-service">@Model.ServiceName</p>
+            <p class="qe-muted mb-0">Издаден в @Model.IssuedAtLocal.ToString("HH:mm") на @Model.IssuedAtLocal.ToString("dd.MM.yyyy")</p>
+            <p class="ticket-hint">Моля, изчакайте вашият номер да бъде извикан на таблото.</p>
+        </div>
+
+        <div class="ticket-actions no-print">
+            <button type="button" class="btn btn-outline-primary btn-xl" onclick="window.print()">Отпечатай</button>
+            <a class="btn btn-primary btn-xl" asp-action="Index" asp-route-token="@token" data-countdown="@returnAfterSeconds">
+                Към началото (<span data-countdown-value>@returnAfterSeconds</span>)
+            </a>
+        </div>
+    </div>
 </div>

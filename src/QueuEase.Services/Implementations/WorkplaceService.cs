@@ -24,6 +24,11 @@ public class WorkplaceService : IWorkplaceService
 
     public async Task<WorkplaceDto> GetStateAsync(string employeeId)
     {
+        var employee = await db.Users
+            .Where(u => u.Id == employeeId)
+            .Select(u => new { u.FullName, u.LocationId })
+            .FirstAsync();
+
         var counter = await db.Counters
             .Where(c => c.CurrentEmployeeId == employeeId)
             .Select(c => new { c.Id, c.Name })
@@ -31,20 +36,37 @@ public class WorkplaceService : IWorkplaceService
 
         if (counter == null)
         {
-            var locationId = await db.Users.Where(u => u.Id == employeeId).Select(u => u.LocationId).FirstOrDefaultAsync();
-
             var freeCounters = await db.Counters
-                .Where(c => c.LocationId == locationId && c.IsActive && c.CurrentEmployeeId == null)
+                .Where(c => c.LocationId == employee.LocationId && c.IsActive && c.CurrentEmployeeId == null)
                 .OrderBy(c => c.Name)
                 .Select(c => new FreeCounterDto(c.Id, c.Name))
                 .ToListAsync();
 
-            return new WorkplaceDto(null, null, [], freeCounters);
+            return new WorkplaceDto(employee.FullName, null, null, [], freeCounters, 0, 0);
         }
 
-        var activeTicket = await ActiveTicketsOf(counter.Id)
-            .Select(t => new ActiveTicketDto(t.DisplayNumber, t.Service.Name, t.Status))
+        var active = await ActiveTicketsOf(counter.Id)
+            .Select(t => new { t.DisplayNumber, ServiceName = t.Service.Name, t.Service.Prefix, t.Status, t.QueuedAt, t.CalledAt })
             .FirstOrDefaultAsync();
+
+        // How long the visitor waited: from joining the queue until being called.
+        var activeTicket = active == null
+            ? null
+            : new ActiveTicketDto(
+                active.DisplayNumber,
+                active.ServiceName,
+                active.Prefix,
+                active.Status,
+                (int)(active.CalledAt!.Value - active.QueuedAt).TotalMinutes);
+
+        // Today's work at this counter, for the small statistics on the screen.
+        var (todayStart, todayEnd) = SofiaTime.DayInUtc(SofiaTime.DateOf(time.GetUtcNow().UtcDateTime));
+        var servedToday = await db.Tickets.CountAsync(t => t.CounterId == counter.Id
+            && t.Status == TicketStatus.Completed
+            && t.CompletedAt >= todayStart && t.CompletedAt < todayEnd);
+        var noShowsToday = await db.Tickets.CountAsync(t => t.CounterId == counter.Id
+            && t.Status == TicketStatus.NoShow
+            && t.CalledAt >= todayStart && t.CalledAt < todayEnd);
 
         // How many people wait in each queue this counter serves.
         var queues = await db.CounterServices
@@ -56,7 +78,7 @@ public class WorkplaceService : IWorkplaceService
                 cs.Service.Tickets.Count(t => t.Status == TicketStatus.Waiting)))
             .ToListAsync();
 
-        return new WorkplaceDto(counter.Name, activeTicket, queues, []);
+        return new WorkplaceDto(employee.FullName, counter.Name, activeTicket, queues, [], servedToday, noShowsToday);
     }
 
     public async Task<OperationResult> OpenCounterAsync(string employeeId, int counterId)

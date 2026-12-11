@@ -2,6 +2,8 @@
 @{
     Layout = "_PublicLayout";
     ViewData["Title"] = Model.LocationName;
+    var latest = Model.RecentCalls.FirstOrDefault();
+    var history = Model.RecentCalls.Skip(1);
 }
 
 @section Head {
@@ -9,52 +11,65 @@
     <meta http-equiv="refresh" content="10" />
 }
 
-<div class="board">
-    <h1 class="board-title">@Model.LocationName</h1>
-
-    <div class="row g-4">
-        <div class="col-lg-8">
-            <table class="table board-calls">
-                <thead>
-                    <tr>
-                        <th>Талон</th>
-                        <th>Гише</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (Model.RecentCalls.Count == 0)
-                    {
-                        <tr>
-                            <td colspan="2" class="text-muted">Все още няма извикани талони.</td>
-                        </tr>
-                    }
-                    @for (var i = 0; i < Model.RecentCalls.Count; i++)
-                    {
-                        var call = Model.RecentCalls[i];
-                        @* The newest call is highlighted. *@
-                        <tr class="@(i == 0 ? "board-latest" : null)">
-                            <td>@call.DisplayNumber</td>
-                            <td>@call.CounterName</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+<div class="qe-screen board">
+    <header class="qe-screen-header">
+        <div class="d-flex align-items-center gap-3">
+            <span class="qe-brand"><partial name="_Brand" /></span>
+            <span class="qe-place">@Model.LocationName</span>
         </div>
+        <div class="qe-time">
+            <strong data-clock></strong>
+            <span data-clock="date"></span>
+        </div>
+    </header>
 
-        <div class="col-lg-4">
-            <h2 class="h4">Чакащи</h2>
-            <table class="table board-queues">
-                <tbody>
+    <h1>Моля, следете своя номер.</h1>
+
+    <div class="board-grid">
+        @if (latest == null)
+        {
+            <section class="board-now">
+                <p class="board-empty mb-0">Все още няма извикани номера.</p>
+            </section>
+        }
+        else
+        {
+            <section class="board-now" data-latest-call="@latest.DisplayNumber @latest.CounterName" aria-live="polite">
+                <p class="board-now-label">Заповядайте</p>
+                <div class="board-now-number">@latest.DisplayNumber</div>
+                <div class="board-now-counter">→ @latest.CounterName</div>
+            </section>
+        }
+
+        <div class="board-side">
+            <section class="board-history">
+                <h2 class="h4 qe-muted mt-2">Последно извикани</h2>
+                @if (!history.Any())
+                {
+                    <p class="fs-4 qe-muted">—</p>
+                }
+                @foreach (var call in history)
+                {
+                    <div class="board-row">
+                        <span>@call.DisplayNumber</span>
+                        <span>@call.CounterName</span>
+                    </div>
+                }
+            </section>
+
+            <section>
+                <h2 class="h4 qe-muted">Чакащи</h2>
+                <div class="board-queues">
                     @foreach (var queue in Model.Queues)
                     {
-                        <tr>
-                            <td>@queue.Prefix</td>
-                            <td>@queue.ServiceName</td>
-                            <td class="text-end fw-bold">@queue.Waiting</td>
-                        </tr>
+                        <div class="board-queue">
+                            <span class="qe-letter" aria-hidden="true">@queue.Prefix</span>
+                            <span>@queue.ServiceName</span>
+                            <strong>@queue.Waiting</strong>
+                        </div>
                     }
-                </tbody>
-            </table>
+                </div>
+            </section>
         </div>
     </div>
 </div>

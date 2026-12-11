@@ -5,26 +5,50 @@
     var token = Context.GetRouteValue("token");
 }
 
-<h1 class="text-center mb-2">@Model.LocationName</h1>
-<p class="text-center lead mb-4">Изберете услуга</p>
+<div class="qe-screen">
+    <header class="qe-screen-header">
+        <div class="d-flex align-items-center gap-3">
+            <span class="qe-brand"><partial name="_Brand" /></span>
+            <span class="qe-place">@Model.LocationName</span>
+        </div>
+        <div class="qe-time">
+            <strong data-clock></strong>
+            <span data-clock="date"></span>
+        </div>
+    </header>
 
-@if (TempData["Error"] is string error)
-{
-    <div class="alert alert-danger text-center">@error</div>
-}
+    <section class="kiosk-welcome">
+        <h1>Добре дошли!</h1>
+        <p>Моля, изберете желаната услуга.</p>
+    </section>
 
-@if (Model.Services.Count == 0)
-{
-    <p class="text-center text-muted">В момента няма активни услуги.</p>
-}
-
-<div class="kiosk-services">
-    @foreach (var service in Model.Services)
+    @if (TempData["Error"] is string error)
     {
-        @* One small form per button. Disabling the button on submit stops a double tap from issuing two tickets. *@
-        <form asp-action="Issue" asp-route-token="@token" method="post" onsubmit="this.querySelector('button').disabled = true;">
-            <input type="hidden" name="serviceId" value="@service.Id" />
-            <button type="submit" class="btn btn-primary kiosk-button">@service.Name</button>
-        </form>
+        <div class="alert alert-danger fs-5" role="alert">@error</div>
     }
+
+    @if (Model.Services.Count == 0)
+    {
+        <p class="fs-4 qe-muted">В момента няма активни услуги. Моля, обърнете се към гишето.</p>
+    }
+
+    <div class="kiosk-services">
+        @foreach (var service in Model.Services)
+        {
+            @* One small form per card. data-once stops a double tap from issuing two tickets. *@
+            <form asp-action="Issue" asp-route-token="@token" method="post" data-once>
+                <input type="hidden" name="serviceId" value="@service.Id" />
+                <button type="submit" class="kiosk-card">
+                    @* The letter the ticket number will start with. *@
+                    <span class="qe-letter" aria-hidden="true">@service.Prefix</span>
+                    <span>
+                        <span class="kiosk-card-name">@service.Name</span>
+                        <span class="kiosk-card-waiting">
+                            @(service.Waiting == 0 ? "Няма чакащи" : service.Waiting == 1 ? "1 чакащ" : $"{service.Waiting} чакащи")
+                        </span>
+                    </span>
+                </button>
+            </form>
+        }
+    </div>
 </div>
