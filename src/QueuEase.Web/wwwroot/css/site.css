@@ -1,31 +1,528 @@
-html {
-  font-size: 14px;
-}
+/* QueuEase design system: the colours, type and small components every page shares. */
 
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
+:root {
+    /* Palette */
+    --qe-deep-teal: #183c42;
+    --qe-deep-teal-hover: #10292e;
+    --qe-muted-teal: #548c83;   /* large accents only: 3.9:1 on white is too low for small text */
+    --qe-sage: #dce8df;
+    --qe-sage-soft: #eef4ef;
+    --qe-off-white: #f7f8f5;
+    --qe-ink: #19252d;
+    --qe-ink-soft: #4d5b63;     /* secondary text, 7:1 on off-white */
+    --qe-border: #dfe5e0;
+    --qe-white: #ffffff;
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
+    /* Ticket statuses: always shown together with a text label, never by colour alone. */
+    --qe-waiting-bg: #eef1f2;    --qe-waiting-fg: #3f4f57;
+    --qe-called-bg: #fff1d6;     --qe-called-fg: #7a4f00;
+    --qe-inservice-bg: #dce8df;  --qe-inservice-fg: #183c42;
+    --qe-completed-bg: #e2f1e6;  --qe-completed-fg: #1d6236;
+    --qe-noshow-bg: #fbe6e4;     --qe-noshow-fg: #9a2b23;
 
-html {
-  position: relative;
-  min-height: 100%;
+    /* Type */
+    --qe-font: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --qe-font-display: "Source Serif 4", "Georgia", serif;
+
+    /* Shape */
+    --qe-radius: 10px;
+    --qe-radius-lg: 16px;
+    --qe-shadow: 0 1px 2px rgba(25, 37, 45, 0.06), 0 4px 16px rgba(25, 37, 45, 0.05);
+
+    /* Bootstrap uses these for body text, links and focus rings. */
+    --bs-body-font-family: var(--qe-font);
+    --bs-body-color: var(--qe-ink);
+    --bs-body-bg: var(--qe-off-white);
+    --bs-link-color-rgb: 24, 60, 66;
+    --bs-link-hover-color-rgb: 16, 41, 46;
+    --bs-border-color: var(--qe-border);
+    --bs-secondary-color: var(--qe-ink-soft);
 }
 
 body {
-  margin-bottom: 60px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-feature-settings: "tnum" 1; /* digits of equal width: numbers do not jump when they change */
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+main {
+    flex: 1;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+:focus-visible {
+    outline: 3px solid var(--qe-muted-teal);
+    outline-offset: 2px;
+}
+
+h1, h2, h3 {
+    color: var(--qe-ink);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+    border-radius: var(--qe-radius);
+    font-weight: 600;
+    padding: 0.6rem 1.25rem;
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--qe-deep-teal);
+    --bs-btn-border-color: var(--qe-deep-teal);
+    --bs-btn-hover-bg: var(--qe-deep-teal-hover);
+    --bs-btn-hover-border-color: var(--qe-deep-teal-hover);
+    --bs-btn-active-bg: var(--qe-deep-teal-hover);
+    --bs-btn-active-border-color: var(--qe-deep-teal-hover);
+    --bs-btn-disabled-bg: var(--qe-muted-teal);
+    --bs-btn-disabled-border-color: var(--qe-muted-teal);
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--qe-deep-teal);
+    --bs-btn-border-color: var(--qe-deep-teal);
+    --bs-btn-hover-bg: var(--qe-sage);
+    --bs-btn-hover-color: var(--qe-deep-teal);
+    --bs-btn-hover-border-color: var(--qe-deep-teal);
+    --bs-btn-active-bg: var(--qe-sage);
+    --bs-btn-active-color: var(--qe-deep-teal);
+    background-color: var(--qe-white);
+}
+
+.btn-outline-danger {
+    --bs-btn-color: var(--qe-noshow-fg);
+    --bs-btn-border-color: #e3b4ae;
+    --bs-btn-hover-bg: var(--qe-noshow-bg);
+    --bs-btn-hover-color: var(--qe-noshow-fg);
+    --bs-btn-hover-border-color: var(--qe-noshow-fg);
+    background-color: var(--qe-white);
+}
+
+.btn-pill {
+    border-radius: 999px;
+}
+
+.btn-xl {
+    font-size: 1.25rem;
+    padding: 1rem 2.25rem;
+}
+
+/* A button that sent its form shows it is working and cannot be pressed twice (see site.js). */
+.btn.is-busy {
+    opacity: 0.7;
+    pointer-events: none;
+}
+
+/* ---------- Forms ---------- */
+
+.form-control {
+    border-radius: var(--qe-radius);
+    border-color: var(--qe-border);
+    padding: 0.7rem 0.9rem;
+}
+
+.form-control:focus {
+    border-color: var(--qe-muted-teal);
+    box-shadow: 0 0 0 3px rgba(84, 140, 131, 0.25);
+}
+
+.form-label {
+    font-weight: 600;
+}
+
+.field-error {
+    color: var(--qe-noshow-fg);
+    font-size: 0.9rem;
+}
+
+/* ---------- Surfaces ---------- */
+
+.qe-card {
+    background: var(--qe-white);
+    border: 1px solid var(--qe-border);
+    border-radius: var(--qe-radius-lg);
+    box-shadow: var(--qe-shadow);
+    padding: 1.5rem;
+}
+
+.qe-muted {
+    color: var(--qe-ink-soft);
+}
+
+.alert {
+    border-radius: var(--qe-radius);
+    border: 0;
+}
+
+.alert-success {
+    background: var(--qe-completed-bg);
+    color: var(--qe-completed-fg);
+}
+
+.alert-danger {
+    background: var(--qe-noshow-bg);
+    color: var(--qe-noshow-fg);
+}
+
+/* ---------- Brand ---------- */
+
+.qe-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--qe-deep-teal);
+    font-weight: 800;
+    font-size: 1.35rem;
+    text-decoration: none;
+    letter-spacing: -0.02em;
+}
+
+.qe-brand svg {
+    width: 2rem;
+    height: 2rem;
+}
+
+/* ---------- Staff top bar ---------- */
+
+.qe-topbar {
+    background: var(--qe-white);
+    border-bottom: 1px solid var(--qe-border);
+}
+
+.qe-topbar .nav-link {
+    color: var(--qe-ink-soft);
+    font-weight: 600;
+}
+
+.qe-topbar .nav-link:hover,
+.qe-topbar .nav-link.active {
+    color: var(--qe-deep-teal);
+}
+
+.qe-user {
+    color: var(--qe-ink-soft);
+    font-size: 0.95rem;
+}
+
+.qe-footer {
+    color: var(--qe-ink-soft);
+    font-size: 0.9rem;
+    padding: 1.5rem 0;
+}
+
+/* ---------- Service letter: the visual sign of a queue (A, B, К, Л) ---------- */
+
+.qe-letter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 8px;
+    background: var(--qe-sage);
+    color: var(--qe-deep-teal);
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+/* ---------- Status pill (text + colour) ---------- */
+
+.qe-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.qe-status::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.qe-status-waiting { background: var(--qe-waiting-bg); color: var(--qe-waiting-fg); }
+.qe-status-called { background: var(--qe-called-bg); color: var(--qe-called-fg); }
+.qe-status-inservice { background: var(--qe-inservice-bg); color: var(--qe-inservice-fg); }
+.qe-status-completed { background: var(--qe-completed-bg); color: var(--qe-completed-fg); }
+.qe-status-noshow { background: var(--qe-noshow-bg); color: var(--qe-noshow-fg); }
+.qe-status-open { background: var(--qe-completed-bg); color: var(--qe-completed-fg); }
+
+/* ---------- Login and sign-up ---------- */
+
+.qe-auth {
+    max-width: 26rem;
+    margin: 3rem auto;
+}
+
+.qe-auth h1 {
+    font-size: 1.6rem;
+}
+
+.qe-password {
+    position: relative;
+}
+
+.qe-password .form-control {
+    padding-right: 6.5rem;
+}
+
+.qe-password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 0.4rem;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    color: var(--qe-deep-teal);
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 8px;
+}
+
+.qe-password-toggle:hover {
+    background: var(--qe-sage-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* ---------- Employee workplace ---------- */
+
+.wp-pick {
+    max-width: 44rem;
+}
+
+.wp-counters {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.wp-counter {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding: 1.25rem 1.5rem;
+    background: var(--qe-white);
+    border: 1px solid var(--qe-border);
+    border-radius: var(--qe-radius-lg);
+    color: var(--qe-ink);
+    text-align: left;
+}
+
+.wp-counter:hover {
+    border-color: var(--qe-deep-teal);
+}
+
+.wp-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.wp-stats {
+    display: flex;
+    gap: 0.75rem;
+    margin: 0 0 0 auto;
+}
+
+.wp-stats div {
+    background: var(--qe-white);
+    border: 1px solid var(--qe-border);
+    border-radius: var(--qe-radius);
+    padding: 0.5rem 1rem;
+    min-width: 7.5rem;
+}
+
+.wp-stats dt {
+    font-weight: 500;
+    font-size: 0.85rem;
+    color: var(--qe-ink-soft);
+}
+
+.wp-stats dd {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 800;
+}
+
+.wp-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.wp-current {
+    border-color: var(--qe-sage);
+}
+
+.wp-empty {
+    padding: 2rem 0 1.5rem;
+}
+
+.wp-primary {
+    min-width: 16rem;
+}
+
+.wp-ticket {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.5rem 2.5rem;
+    padding: 1.5rem;
+    margin: 1rem 0 1.5rem;
+    background: var(--qe-sage-soft);
+    border-radius: var(--qe-radius);
+}
+
+.wp-number {
+    font-size: clamp(4rem, 8vw, 6rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--qe-deep-teal);
+    padding-right: 2.5rem;
+    border-right: 1px solid var(--qe-border);
+}
+
+.wp-facts {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+}
+
+.wp-facts dt {
+    font-weight: 500;
+    font-size: 0.85rem;
+    color: var(--qe-ink-soft);
+}
+
+.wp-facts dd {
+    margin: 0;
+    font-weight: 700;
+    font-size: 1.1rem;
+}
+
+/* Lifecycle: a line of dots; done steps are filled, the current one has a ring and bold text. */
+.wp-steps {
+    display: flex;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1.75rem;
+    counter-reset: none;
+}
+
+.wp-steps li {
+    flex: 1;
+    position: relative;
+    padding-top: 1.75rem;
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--qe-ink-soft);
+}
+
+.wp-steps li::before {
+    content: "";
+    position: absolute;
+    top: 0.25rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    border: 2px solid var(--qe-border);
+    background: var(--qe-white);
+    z-index: 1;
+}
+
+.wp-steps li + li::after {
+    content: "";
+    position: absolute;
+    top: 0.7rem;
+    right: 50%;
+    width: 100%;
+    height: 2px;
+    background: var(--qe-border);
+}
+
+.wp-steps li.is-done::before {
+    background: var(--qe-muted-teal);
+    border-color: var(--qe-muted-teal);
+}
+
+.wp-steps li.is-done::after,
+.wp-steps li.is-current::after {
+    background: var(--qe-muted-teal);
+}
+
+.wp-steps li.is-current {
+    color: var(--qe-deep-teal);
+    font-weight: 700;
+}
+
+.wp-steps li.is-current::before {
+    border-color: var(--qe-deep-teal);
+    box-shadow: 0 0 0 4px var(--qe-sage);
+}
+
+.wp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.wp-queues {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.wp-queues li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--qe-border);
+}
+
+.wp-queues li:last-child {
+    border-bottom: 0;
+}
+
+.wp-queues strong {
+    margin-left: auto;
+    font-size: 1.25rem;
+}
+
+@media (max-width: 900px) {
+    .wp-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .wp-stats {
+        margin-left: 0;
+    }
+
+    .wp-number {
+        border-right: 0;
+        padding-right: 0;
+    }
 }

@@ -1,8 +1,106 @@
 ﻿@{
-    ViewData["Title"] = "Начало";
+    ViewData["Title"] = "Електронна опашка";
+    ViewData["HideTopBar"] = true;   // this page draws its own header
+    ViewData["FullWidth"] = true;
 }
 
-<div class="text-center mt-5">
-    <h1 class="display-5">QueuEase</h1>
-    <p class="lead">Система за електронна опашка: талони от киоск, извикване на гише и табло в чакалнята.</p>
-</div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/landing.css" asp-append-version="true" />
+}
+
+<header class="lp-header container">
+    <a class="qe-brand" asp-controller="Home" asp-action="Index"><partial name="_Brand" /></a>
+    <nav class="lp-nav" aria-label="Основна навигация">
+        <a href="#kak-raboti">Как работи</a>
+        <a href="#za-kogo">За кого е</a>
+    </nav>
+    <div class="lp-header-actions">
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a class="btn btn-primary btn-pill" asp-controller="Workplace" asp-action="Index">Към работното място</a>
+        }
+        else
+        {
+            <a class="btn btn-outline-primary btn-pill" asp-controller="Account" asp-action="Login">Вход</a>
+            @* The registration form comes in the next step (Phase 4b). *@
+            <a class="btn btn-primary btn-pill" href="~/register/organization">Регистрирай организация</a>
+        }
+    </div>
+</header>
+
+<section class="lp-hero container">
+    <p class="lp-kicker">Електронна система за управление на опашки</p>
+    <h1>По-малко чакане.<br />Повече време за хората.</h1>
+    <p class="lp-lead">
+        Организирайте потока от посетители, улеснете работата на служителите
+        и създайте по-добро преживяване при всяко посещение.
+    </p>
+    <div class="lp-cta">
+        <a class="btn btn-primary btn-pill btn-xl" href="~/register/organization">Регистрирай организация</a>
+        <a class="btn btn-outline-primary btn-pill btn-xl" href="#kak-raboti">Виж как работи</a>
+    </div>
+</section>
+
+@* The three screens of the product, drawn with HTML: kiosk, waiting-room board, counter. *@
+<section class="lp-scene" id="kak-raboti" aria-label="Как работи">
+    <div class="container">
+        <div class="lp-devices" aria-hidden="true">
+            <div class="lp-kiosk">
+                <div class="lp-screen">
+                    <div class="lp-mini-brand">QueuEase</div>
+                    <div class="lp-mini-title">Изберете услуга</div>
+                    <div class="lp-tiles">
+                        <span><b>A</b>Записан час</span>
+                        <span><b>B</b>Без час</span>
+                        <span><b>К</b>Каса</span>
+                        <span><b>Л</b>Лаборатория</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lp-tv">
+                <div class="lp-tv-top"><span>QueuEase</span><span>10:24</span></div>
+                <div class="lp-tv-now">B007 <small>→ Гише 2</small></div>
+                <div class="lp-tv-rows">
+                    <span>B006</span><span>Гише 1</span>
+                    <span>A015</span><span>Гише 3</span>
+                    <span>К004</span><span>Гише 2</span>
+                </div>
+            </div>
+
+            <div class="lp-desk">
+                <div class="lp-desk-screen">
+                    <div class="lp-mini-brand">QueuEase</div>
+                    <div class="lp-desk-ticket">B007 <span>Обслужва се</span></div>
+                    <div class="lp-desk-lines"><i></i><i></i></div>
+                </div>
+            </div>
+        </div>
+
+        <ol class="lp-steps">
+            <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M10 17h4M9 8h6M9 11h6" /></svg>
+                <div><strong>Вземане на номер</strong><span>Бързо и без регистрация, от киоска на входа.</span></div>
+            </li>
+            <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M8 21h8M12 17v4" /></svg>
+                <div><strong>Изчакване</strong><span>Таблото в чакалнята показва кой номер на кое гише е.</span></div>
+            </li>
+            <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
+                <div><strong>Обслужване</strong><span>Служителят извиква следващия с едно натискане.</span></div>
+            </li>
+        </ol>
+    </div>
+</section>
+
+<section class="lp-sectors container" id="za-kogo">
+    <h2>Единна система. По-добро обслужване.</h2>
+    <p class="qe-muted">За всяко място, където хората чакат на гише.</p>
+    <ul>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" /></svg>Здравеопазване</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-6 10 6" /></svg>Общини</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M4 10h16M6 10v8M10 10v8M14 10v8M18 10v8M12 3l9 5H3z" /></svg>Банки</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>Пощенски офиси</li>
+    </ul>
+</section>

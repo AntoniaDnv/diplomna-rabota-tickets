@@ -1,0 +1,170 @@
+@using QueuEase.Data.Enums
+@model WorkplaceDto
+@{
+    ViewData["Title"] = "Работно място";
+
+    // The ticket lifecycle shown as steps. A no-show ends at "Извикан", so it is not a step here.
+    var steps = new[] { ("Чака", TicketStatus.Waiting), ("Извикан", TicketStatus.Called), ("Обслужва се", TicketStatus.InService), ("Приключен", TicketStatus.Completed) };
+    var current = Model.ActiveTicket?.Status;
+    var currentIndex = Array.FindIndex(steps, s => s.Item2 == current);
+}
+
+@section Head {
+    @* Refreshes the waiting counts every 15 seconds. It is a GET, so it never repeats an action. *@
+    <meta http-equiv="refresh" content="15" />
+}
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success" role="status">@message</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+@if (!Model.HasCounter)
+{
+    <div class="wp-pick">
+        <h1 class="h3">Изберете гише</h1>
+        <p class="qe-muted">Здравейте, @Model.EmployeeName. Отворете гишето, на което работите днес.</p>
+
+        @if (Model.FreeCounters.Count == 0)
+        {
+            <div class="qe-card qe-muted">Всички гишета са заети. Ако гишето ви е заето по погрешка, обърнете се към управителя.</div>
+        }
+
+        <div class="wp-counters">
+            @foreach (var counter in Model.FreeCounters)
+            {
+                <form asp-action="Open" method="post" data-once>
+                    <input type="hidden" name="counterId" value="@counter.Id" />
+                    <button type="submit" class="wp-counter">
+                        <span class="fw-bold fs-5">@counter.Name</span>
+                        <span class="qe-muted">Отвори гишето</span>
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="wp-head">
+        <div>
+            <h1 class="h3 mb-1">@Model.CounterName</h1>
+            <span class="qe-muted">@Model.EmployeeName</span>
+        </div>
+        <span class="qe-status qe-status-open">Отворено</span>
+
+        <dl class="wp-stats">
+            <div><dt>Обслужени днес</dt><dd>@Model.ServedToday</dd></div>
+            <div><dt>Чакащи</dt><dd>@Model.WaitingTotal</dd></div>
+            <div><dt>Неявили се</dt><dd>@Model.NoShowsToday</dd></div>
+        </dl>
+
+        <form asp-action="Close" method="post" data-once>
+            <button type="submit" class="btn btn-outline-primary">Затвори гишето</button>
+        </form>
+    </div>
+
+    <div class="wp-grid">
+        <section class="qe-card wp-current">
+            <h2 class="h5">Текущ талон</h2>
+
+            @if (Model.ActiveTicket == null)
+            {
+                <div class="wp-empty">
+                    @if (Model.WaitingTotal == 0)
+                    {
+                        <p class="fs-5 mb-1">Няма чакащи посетители.</p>
+                        <p class="qe-muted">Броят се обновява сам на всеки 15 секунди.</p>
+                    }
+                    else
+                    {
+                        <p class="fs-5">@Model.WaitingTotal @(Model.WaitingTotal == 1 ? "посетител чака" : "посетители чакат").</p>
+                    }
+                </div>
+
+                <form asp-action="CallNext" method="post" data-once>
+                    <button type="submit" class="btn btn-primary btn-xl wp-primary" disabled="@(Model.WaitingTotal == 0)">Следващ</button>
+                </form>
+            }
+            else
+            {
+                var ticket = Model.ActiveTicket;
+                <div class="wp-ticket">
+                    <div class="wp-number">@ticket.DisplayNumber</div>
+                    <dl class="wp-facts">
+                        <div><dt>Услуга</dt><dd>@ticket.ServiceName</dd></div>
+                        <div><dt>Чакал</dt><dd>@(ticket.WaitedMinutes switch
+                        {
+                            < 1 => "под минута",
+                            < 60 => $"{ticket.WaitedMinutes} мин",
+                            _ => $"{ticket.WaitedMinutes / 60} ч {ticket.WaitedMinutes % 60} мин"
+                        })</dd></div>
+                        <div>
+                            <dt>Състояние</dt>
+                            <dd>
+                                @if (ticket.Status == TicketStatus.Called)
+                                {
+                                    <span class="qe-status qe-status-called">Извикан</span>
+                                }
+                                else
+                                {
+                                    <span class="qe-status qe-status-inservice">Обслужва се</span>
+                                }
+                            </dd>
+                        </div>
+                    </dl>
+                </div>
+
+                @* The ticket's way through the states; the current step is marked in text too, not only by colour. *@
+                <ol class="wp-steps" aria-label="Състояние на талона">
+                    @for (var i = 0; i < steps.Length; i++)
+                    {
+                        var state = i < currentIndex ? "is-done" : i == currentIndex ? "is-current" : null;
+                        <li class="@state" aria-current="@(i == currentIndex ? "step" : null)">@steps[i].Item1</li>
+                    }
+                </ol>
+
+                @* Only the actions allowed in the current state (the same rules as TicketStateMachine). *@
+                <div class="wp-actions">
+                    @if (ticket.Status == TicketStatus.Called)
+                    {
+                        <form asp-action="Start" method="post" data-once>
+                            <button type="submit" class="btn btn-primary btn-xl">Започни обслужване</button>
+                        </form>
+                        <form asp-action="NoShow" method="post" data-once>
+                            <button type="submit" class="btn btn-outline-danger btn-xl">Не се яви</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form asp-action="Complete" method="post" data-once>
+                            <button type="submit" class="btn btn-primary btn-xl">Приключи обслужване</button>
+                        </form>
+                    }
+                </div>
+            }
+        </section>
+
+        <section class="qe-card">
+            <h2 class="h5">Опашки на гишето</h2>
+            @if (Model.Queues.Count == 0)
+            {
+                <p class="qe-muted mb-0">Гишето още няма услуги. Управителят ги задава.</p>
+            }
+            <ul class="wp-queues">
+                @foreach (var queue in Model.Queues)
+                {
+                    <li>
+                        <span class="qe-letter" aria-hidden="true">@queue.Prefix</span>
+                        <span>@queue.ServiceName</span>
+                        <strong>@queue.Waiting</strong>
+                    </li>
+                }
+            </ul>
+        </section>
+    </div>
+}

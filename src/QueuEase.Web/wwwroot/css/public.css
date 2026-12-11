@@ -1,0 +1,332 @@
+/* Public screens: the kiosk tablet (touch, all ages) and the waiting-room TV (read from metres away). */
+
+.qe-public {
+    background: var(--qe-off-white);
+}
+
+.qe-screen {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem 2rem;
+}
+
+.qe-screen-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--qe-border);
+}
+
+.qe-place {
+    font-weight: 700;
+    font-size: 1.25rem;
+    color: var(--qe-ink);
+}
+
+.qe-time {
+    text-align: right;
+    color: var(--qe-ink-soft);
+}
+
+.qe-time strong {
+    display: block;
+    color: var(--qe-ink);
+    font-size: 1.75rem;
+}
+
+/* ---------- Kiosk ---------- */
+
+.kiosk-welcome {
+    margin: 2.5rem 0 2rem;
+}
+
+.kiosk-welcome h1 {
+    font-size: clamp(2.25rem, 4vw, 3.25rem);
+    margin-bottom: 0.25rem;
+}
+
+.kiosk-welcome p {
+    font-size: 1.5rem;
+    color: var(--qe-ink-soft);
+}
+
+.kiosk-services {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* 2 x 2 for the usual four services on a tablet */
+    gap: 1.25rem;
+}
+
+.kiosk-card {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1.5rem;
+    min-height: 11rem;
+    text-align: left;
+    background: var(--qe-white);
+    border: 2px solid var(--qe-border);
+    border-radius: var(--qe-radius-lg);
+    box-shadow: var(--qe-shadow);
+    color: var(--qe-ink);
+    transition: transform 0.08s ease, border-color 0.15s ease;
+}
+
+.kiosk-card:hover {
+    border-color: var(--qe-muted-teal);
+}
+
+/* Touch feedback: the card sinks slightly while it is pressed. */
+.kiosk-card:active,
+.kiosk-card.is-busy {
+    transform: scale(0.98);
+    border-color: var(--qe-deep-teal);
+    background: var(--qe-sage-soft);
+}
+
+.kiosk-card .qe-letter {
+    width: 5rem;
+    height: 5rem;
+    border-radius: 14px;
+    font-size: 2.75rem;
+}
+
+.kiosk-card-name {
+    display: block;
+    font-size: clamp(1.4rem, 2.8vw, 1.9rem);
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.kiosk-card-waiting {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: 1.15rem;
+    color: var(--qe-ink-soft);
+}
+
+@media (max-width: 700px) {
+    .kiosk-services {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ---------- Ticket ---------- */
+
+.ticket {
+    max-width: 34rem;
+    margin: 3rem auto 0;
+    text-align: center;
+}
+
+.ticket-paper {
+    background: var(--qe-white);
+    border: 1px solid var(--qe-border);
+    border-radius: var(--qe-radius-lg);
+    box-shadow: var(--qe-shadow);
+    padding: 2.5rem 2rem;
+}
+
+.ticket-label {
+    font-size: 1.4rem;
+    color: var(--qe-ink-soft);
+    margin-bottom: 0;
+}
+
+.ticket-number {
+    font-size: clamp(6rem, 16vw, 9rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--qe-deep-teal);
+    margin: 0.5rem 0 1rem;
+}
+
+.ticket-service {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+}
+
+.ticket-hint {
+    font-size: 1.2rem;
+    margin: 1.5rem 0 0;
+    padding-top: 1.5rem;
+    border-top: 1px dashed var(--qe-border);
+}
+
+.ticket-actions {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 2rem;
+}
+
+/* ---------- Board ---------- */
+
+/* Read from several metres away: everything one size up from the kiosk. */
+.board .qe-brand {
+    font-size: 1.75rem;
+}
+
+.board .qe-place {
+    font-size: 1.75rem;
+}
+
+.board .qe-time strong {
+    font-size: 3rem;
+    line-height: 1.1;
+}
+
+.board .qe-time span {
+    font-size: 1.25rem;
+}
+
+.board h1 {
+    font-size: 2.25rem;
+    margin: 1.5rem 0;
+}
+
+.board-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+    gap: 1.75rem;
+    flex: 1;
+}
+
+.board-now {
+    background: var(--qe-deep-teal);
+    color: var(--qe-white);
+    border-radius: var(--qe-radius-lg);
+    padding: 2.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+}
+
+.board-now-label {
+    font-size: 1.75rem;
+    opacity: 0.85;
+}
+
+.board-now-number {
+    font-size: clamp(6rem, 13vw, 12rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+}
+
+.board-now-counter {
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    font-weight: 700;
+    color: var(--qe-sage);
+}
+
+/* A new call pulses twice to catch the eye; the 10-second reloads do not repeat it (see site.js). */
+.board-now.is-new {
+    animation: board-new-call 1.2s ease-in-out 2;
+}
+
+@keyframes board-new-call {
+    50% { box-shadow: 0 0 0 1.25rem rgba(84, 140, 131, 0.45); }
+}
+
+.board-side {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+}
+
+.board-history {
+    background: var(--qe-white);
+    border: 1px solid var(--qe-border);
+    border-radius: var(--qe-radius-lg);
+    padding: 1rem 2rem;
+}
+
+.board-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0.85rem 0;
+    font-size: 2.25rem;
+    font-weight: 700;
+    border-bottom: 1px solid var(--qe-border);
+}
+
+.board-row:last-child {
+    border-bottom: 0;
+}
+
+.board-row span:last-child {
+    color: var(--qe-ink-soft);
+    font-weight: 600;
+}
+
+.board-queues {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.board-queue {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: var(--qe-white);
+    border: 1px solid var(--qe-border);
+    border-radius: var(--qe-radius-lg);
+    padding: 1rem 1.25rem;
+    font-size: 1.25rem;
+}
+
+.board-queue .qe-letter {
+    width: 3.25rem;
+    height: 3.25rem;
+    font-size: 1.75rem;
+}
+
+.board-queue strong {
+    margin-left: auto;
+    font-size: 2rem;
+}
+
+.board-empty {
+    font-size: 1.75rem;
+    opacity: 0.85;
+}
+
+@media (max-width: 900px) {
+    .board-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ---------- Printing: only the ticket, sized for a narrow receipt printer ---------- */
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+
+    .ticket {
+        width: 72mm;
+        margin: 0 auto;
+    }
+
+    .ticket-paper {
+        border: 0;
+        box-shadow: none;
+        padding: 0;
+    }
+
+    .ticket-number {
+        font-size: 3.5rem;
+        color: #000;
+    }
+}

@@ -8,12 +8,12 @@
     @await RenderSectionAsync("Head", required: false)
     <title>@ViewData["Title"] - QueuEase</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/kiosk.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
 </head>
-<body class="kiosk">
-    @* No staff navigation: the kiosk is a public tablet. *@
-    <main class="container py-4">
-        @RenderBody()
-    </main>
+<body class="qe-public">
+    @* Kiosk and board: public screens, no staff navigation. *@
+    @RenderBody()
+    <script src="~/js/site.js" asp-append-version="true"></script>
 </body>
 </html>

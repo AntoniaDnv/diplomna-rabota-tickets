@@ -38,7 +38,11 @@ public class TicketService : ITicketService
                 l.Services
                     .Where(s => s.IsActive)
                     .OrderBy(s => s.Id)
-                    .Select(s => new KioskServiceDto(s.Id, s.Name, s.Prefix))
+                    .Select(s => new KioskServiceDto(
+                        s.Id,
+                        s.Name,
+                        s.Prefix,
+                        s.Tickets.Count(t => t.Status == TicketStatus.Waiting)))
                     .ToList()))
             .FirstOrDefaultAsync();
     }

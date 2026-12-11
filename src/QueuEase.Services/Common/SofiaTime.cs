@@ -18,4 +18,13 @@ public static class SofiaTime
     {
         return DateOnly.FromDateTime(ToLocal(utc));
     }
+
+    // A Sofia calendar day as a UTC range [start, end), for "today" queries on UTC columns.
+    // In winter the Sofia day 10 Dec is 9 Dec 22:00 UTC – 10 Dec 22:00 UTC.
+    public static (DateTime StartUtc, DateTime EndUtc) DayInUtc(DateOnly date)
+    {
+        var start = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(TimeOnly.MinValue), Zone);
+        var end = TimeZoneInfo.ConvertTimeToUtc(date.AddDays(1).ToDateTime(TimeOnly.MinValue), Zone);
+        return (start, end);
+    }
 }

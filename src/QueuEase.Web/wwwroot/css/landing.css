@@ -1,0 +1,389 @@
+/* Start page. The one bold element is the serif headline; the rest stays quiet. */
+
+.lp-header {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    padding-top: 1.25rem;
+    padding-bottom: 1.25rem;
+}
+
+.lp-nav {
+    display: flex;
+    gap: 1.75rem;
+    padding-left: 2rem;
+    border-left: 1px solid var(--qe-border);
+}
+
+.lp-nav a {
+    color: var(--qe-ink);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.lp-nav a:hover {
+    color: var(--qe-deep-teal);
+    text-decoration: underline;
+}
+
+.lp-header-actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-left: auto;
+}
+
+/* ---------- Hero ---------- */
+
+.lp-hero {
+    text-align: center;
+    padding-top: 3rem;
+    padding-bottom: 2.5rem;
+}
+
+.lp-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--qe-ink-soft);
+}
+
+.lp-kicker::before,
+.lp-kicker::after {
+    content: "";
+    width: 2.5rem;
+    height: 1px;
+    background: var(--qe-muted-teal);
+}
+
+.lp-hero h1 {
+    font-family: var(--qe-font-display);
+    font-weight: 600;
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    margin: 0.75rem 0 1.25rem;
+}
+
+.lp-lead {
+    max-width: 38rem;
+    margin: 0 auto 2rem;
+    font-size: 1.2rem;
+    line-height: 1.6;
+    color: var(--qe-ink-soft);
+}
+
+.lp-cta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+}
+
+/* ---------- Scene: the three screens ---------- */
+
+.lp-scene {
+    background: linear-gradient(180deg, var(--qe-off-white) 0%, var(--qe-sage-soft) 22%, var(--qe-sage-soft) 100%);
+    padding: 3rem 0 3.5rem;
+}
+
+.lp-devices {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr 1.2fr;
+    align-items: end;
+    gap: 2.5rem;
+}
+
+.lp-mini-brand {
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: var(--qe-deep-teal);
+}
+
+/* Kiosk: an upright tablet on a stand. */
+.lp-kiosk {
+    justify-self: center;
+    width: 100%;
+    max-width: 13rem;
+    background: var(--qe-white);
+    border: 1px solid var(--qe-border);
+    border-radius: 18px;
+    padding: 0.6rem;
+    box-shadow: var(--qe-shadow);
+}
+
+.lp-screen {
+    background: var(--qe-off-white);
+    border-radius: 12px;
+    padding: 0.75rem;
+}
+
+.lp-mini-title {
+    font-weight: 700;
+    font-size: 0.85rem;
+    margin: 0.35rem 0 0.6rem;
+}
+
+.lp-tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+}
+
+.lp-tiles span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.55rem 0.2rem;
+    background: var(--qe-white);
+    border: 1px solid var(--qe-border);
+    border-radius: 8px;
+    font-size: 0.65rem;
+    text-align: center;
+}
+
+.lp-tiles b {
+    color: var(--qe-deep-teal);
+    font-size: 1rem;
+}
+
+/* TV board: the brand's deep teal, the call in large type. */
+.lp-tv {
+    background: var(--qe-deep-teal);
+    color: var(--qe-white);
+    border: 6px solid var(--qe-ink);
+    border-radius: 10px;
+    padding: 0.9rem 1.1rem 1rem;
+    box-shadow: 0 18px 40px rgba(24, 60, 66, 0.22);
+    margin-bottom: 4rem;
+}
+
+.lp-tv-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    font-weight: 700;
+    opacity: 0.85;
+}
+
+.lp-tv-now {
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 0.35rem 0 0.6rem;
+}
+
+.lp-tv-now small {
+    font-size: 0.6em;
+    color: var(--qe-sage);
+}
+
+.lp-tv-rows {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.25rem 1rem;
+    background: var(--qe-white);
+    color: var(--qe-ink);
+    border-radius: 6px;
+    padding: 0.6rem 0.8rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.lp-tv-rows span:nth-child(even) {
+    color: var(--qe-ink-soft);
+}
+
+/* Counter: a monitor on a desk. */
+.lp-desk {
+    padding-bottom: 1.25rem;
+    border-bottom: 10px solid #d9cdb8;
+    border-radius: 0 0 4px 4px;
+}
+
+.lp-desk-screen {
+    background: var(--qe-white);
+    border: 6px solid var(--qe-ink);
+    border-radius: 8px;
+    padding: 0.75rem 0.9rem;
+}
+
+.lp-desk-ticket {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: var(--qe-deep-teal);
+    margin: 0.35rem 0 0.5rem;
+}
+
+.lp-desk-ticket span {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: var(--qe-sage);
+}
+
+.lp-desk-lines i {
+    display: block;
+    height: 0.4rem;
+    border-radius: 4px;
+    background: var(--qe-border);
+    margin-top: 0.35rem;
+}
+
+.lp-desk-lines i:last-child {
+    width: 60%;
+}
+
+/* The three steps are a real sequence, so they sit on one connecting line. */
+.lp-steps {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2.5rem;
+    list-style: none;
+    padding: 2.25rem 0 0;
+    margin: 2.5rem 0 0;
+}
+
+.lp-steps::before {
+    content: "";
+    position: absolute;
+    top: 0.45rem;
+    left: 16%;
+    right: 16%;
+    height: 2px;
+    background: var(--qe-muted-teal);
+}
+
+.lp-steps li {
+    position: relative;
+    display: flex;
+    gap: 0.9rem;
+    justify-content: center;
+}
+
+.lp-steps li::before {
+    content: "";
+    position: absolute;
+    top: -2.25rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--qe-deep-teal);
+    box-shadow: 0 0 0 4px var(--qe-sage-soft), 0 0 0 5px var(--qe-muted-teal);
+}
+
+.lp-steps svg,
+.lp-sectors svg {
+    width: 1.75rem;
+    height: 1.75rem;
+    flex-shrink: 0;
+    fill: none;
+    stroke: var(--qe-deep-teal);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.lp-steps strong {
+    display: block;
+    font-size: 1.05rem;
+}
+
+.lp-steps span {
+    display: block;
+    color: var(--qe-ink-soft);
+    font-size: 0.95rem;
+    max-width: 15rem;
+}
+
+/* ---------- Sectors ---------- */
+
+.lp-sectors {
+    text-align: center;
+    padding-top: 4rem;
+    padding-bottom: 3rem;
+}
+
+.lp-sectors h2 {
+    font-family: var(--qe-font-display);
+    font-weight: 600;
+    font-size: clamp(1.9rem, 4vw, 2.75rem);
+}
+
+.lp-sectors ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    list-style: none;
+    padding: 0;
+    margin: 1.75rem 0 0;
+}
+
+.lp-sectors li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 1.25rem;
+    background: var(--qe-white);
+    border: 1px solid var(--qe-border);
+    border-radius: 999px;
+    font-weight: 600;
+}
+
+.lp-sectors li svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 900px) {
+    .lp-header {
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .lp-nav {
+        order: 3;
+        width: 100%;
+        padding-left: 0;
+        border-left: 0;
+    }
+
+    .lp-devices {
+        grid-template-columns: 1fr;
+        max-width: 26rem;
+        margin: 0 auto;
+    }
+
+    .lp-tv {
+        margin-bottom: 0;
+    }
+
+    .lp-steps {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+        padding-top: 0;
+    }
+
+    .lp-steps::before,
+    .lp-steps li::before {
+        display: none;
+    }
+
+    .lp-steps li {
+        justify-content: flex-start;
+    }
+}

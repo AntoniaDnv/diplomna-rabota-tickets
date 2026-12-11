@@ -1,0 +1,75 @@
+@model BoardDto
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = Model.LocationName;
+    var latest = Model.RecentCalls.FirstOrDefault();
+    var history = Model.RecentCalls.Skip(1);
+}
+
+@section Head {
+    @* Reloads every 10 seconds. Live updates without reloading (SignalR) come in February. *@
+    <meta http-equiv="refresh" content="10" />
+}
+
+<div class="qe-screen board">
+    <header class="qe-screen-header">
+        <div class="d-flex align-items-center gap-3">
+            <span class="qe-brand"><partial name="_Brand" /></span>
+            <span class="qe-place">@Model.LocationName</span>
+        </div>
+        <div class="qe-time">
+            <strong data-clock></strong>
+            <span data-clock="date"></span>
+        </div>
+    </header>
+
+    <h1>Моля, следете своя номер.</h1>
+
+    <div class="board-grid">
+        @if (latest == null)
+        {
+            <section class="board-now">
+                <p class="board-empty mb-0">Все още няма извикани номера.</p>
+            </section>
+        }
+        else
+        {
+            <section class="board-now" data-latest-call="@latest.DisplayNumber @latest.CounterName" aria-live="polite">
+                <p class="board-now-label">Заповядайте</p>
+                <div class="board-now-number">@latest.DisplayNumber</div>
+                <div class="board-now-counter">→ @latest.CounterName</div>
+            </section>
+        }
+
+        <div class="board-side">
+            <section class="board-history">
+                <h2 class="h4 qe-muted mt-2">Последно извикани</h2>
+                @if (!history.Any())
+                {
+                    <p class="fs-4 qe-muted">—</p>
+                }
+                @foreach (var call in history)
+                {
+                    <div class="board-row">
+                        <span>@call.DisplayNumber</span>
+                        <span>@call.CounterName</span>
+                    </div>
+                }
+            </section>
+
+            <section>
+                <h2 class="h4 qe-muted">Чакащи</h2>
+                <div class="board-queues">
+                    @foreach (var queue in Model.Queues)
+                    {
+                        <div class="board-queue">
+                            <span class="qe-letter" aria-hidden="true">@queue.Prefix</span>
+                            <span>@queue.ServiceName</span>
+                            <strong>@queue.Waiting</strong>
+                        </div>
+                    }
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
