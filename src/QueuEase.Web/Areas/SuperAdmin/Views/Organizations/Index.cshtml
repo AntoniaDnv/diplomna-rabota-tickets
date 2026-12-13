@@ -1,0 +1,82 @@
+@model OrganizationsViewModel
+@{
+    ViewData["Title"] = "Организации";
+}
+
+<h1 class="h3">Организации</h1>
+
+<form method="get" class="filters">
+    <div>
+        <label for="search" class="form-label">Име</label>
+        <input id="search" name="search" value="@Model.Search" class="form-control" type="search" />
+    </div>
+    <div>
+        <label for="status" class="form-label">Състояние</label>
+        <select id="status" name="status" class="form-select">
+            <option value="">Всички</option>
+            @foreach (var status in Enum.GetValues<OrganizationStatus>())
+            {
+                <option value="@status" selected="@(Model.Status == status)">@DisplayText.Of(status)</option>
+            }
+        </select>
+    </div>
+    <button type="submit" class="btn btn-outline-primary">Покажи</button>
+</form>
+
+@if (Model.Organizations.Count == 0)
+{
+    <p class="qe-card qe-muted">Няма организации с тези условия.</p>
+}
+else
+{
+    <div class="table-card">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Организация</th>
+                    <th>Администратор</th>
+                    <th>Регистрирана</th>
+                    <th class="text-end">Обекти</th>
+                    <th class="text-end">Акаунти</th>
+                    <th>Състояние</th>
+                    <th><span class="visually-hidden">Действия</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var organization in Model.Organizations)
+                {
+                    <tr>
+                        <td class="fw-bold">@organization.Name</td>
+                        <td>@organization.AdminName<br /><span class="qe-muted small">@organization.AdminEmail</span></td>
+                        <td>@organization.CreatedAtLocal.ToString("dd.MM.yyyy")</td>
+                        <td class="text-end">@organization.Locations</td>
+                        <td class="text-end">@organization.Users</td>
+                        <td>
+                            <span class="qe-status qe-status-@(organization.Status switch
+                                  {
+                                      OrganizationStatus.Active => "completed",
+                                      OrganizationStatus.Pending => "called",
+                                      _ => "noshow"
+                                  })">@DisplayText.Of(organization.Status)</span>
+                        </td>
+                        <td class="row-actions">
+                            @if (organization.Status != OrganizationStatus.Active)
+                            {
+                                <form asp-action="Activate" asp-route-id="@organization.Id" method="post" data-once>
+                                    <button type="submit" class="btn btn-primary btn-sm">@(organization.Status == OrganizationStatus.Pending ? "Одобри" : "Активирай")</button>
+                                </form>
+                            }
+                            @if (organization.Status != OrganizationStatus.Suspended)
+                            {
+                                <form asp-action="Suspend" asp-route-id="@organization.Id" method="post" data-once
+                                      data-confirm="@(organization.Status == OrganizationStatus.Pending ? $"Да се откаже ли заявката на „{organization.Name}“?" : $"Да се спре ли „{organization.Name}“? Служителите ще бъдат изведени, а киоските и таблата ще спрат.")">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">@(organization.Status == OrganizationStatus.Pending ? "Откажи" : "Спри")</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

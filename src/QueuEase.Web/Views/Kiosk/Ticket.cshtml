@@ -11,7 +11,7 @@
     <meta http-equiv="refresh" content="@returnAfterSeconds;url=@Url.Action("Index", new { token })" />
 }
 
-<div class="qe-screen">
+<div class="qe-screen" data-auto-print="@(Model.AutoPrint ? "true" : null)">
     <header class="qe-screen-header no-print">
         <span class="qe-brand"><partial name="_Brand" /></span>
         <div class="qe-time"><strong data-clock></strong></div>

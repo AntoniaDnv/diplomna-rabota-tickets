@@ -1,0 +1,29 @@
+@model RegisterOrganizationViewModel
+@{
+    ViewData["Title"] = "Регистрация на организация";
+}
+
+<div class="qe-auth">
+    <div class="qe-card p-4 p-md-5">
+        <h1>Регистрирайте организация</h1>
+        <p class="qe-muted mb-4">Вие ставате администратор: добавяте обекти и управители, след като заявката бъде одобрена.</p>
+
+        <form asp-action="Organization" method="post" data-once novalidate>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+            <div class="mb-3">
+                <label asp-for="OrganizationName" class="form-label"></label>
+                <input asp-for="OrganizationName" class="form-control" autocomplete="organization" />
+                <span asp-validation-for="OrganizationName" class="field-error"></span>
+            </div>
+            <partial name="_NewUserFields" />
+            <button type="submit" class="btn btn-primary btn-pill w-100 py-2">Изпрати заявка</button>
+        </form>
+    </div>
+    <p class="qe-muted small text-center mt-3">
+        Служител сте? <a asp-action="Employee">Регистрация с код</a>
+    </p>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

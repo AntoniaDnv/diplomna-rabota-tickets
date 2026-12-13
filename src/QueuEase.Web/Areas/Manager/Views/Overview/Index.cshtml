@@ -1,0 +1,66 @@
+@model OverviewDto
+@{
+    ViewData["Title"] = "Общ преглед";
+}
+
+<div data-live-root>
+    <h1 class="h3 mb-1">Общ преглед</h1>
+    <p class="qe-muted">@Model.LocationName, днес</p>
+
+    <div data-live="overview">
+        <dl class="kpis">
+            <div><dt>Издадени талони</dt><dd>@Model.Today.Issued</dd></div>
+            <div><dt>Чакащи сега</dt><dd>@Model.Waiting</dd></div>
+            <div><dt>Обслужени</dt><dd>@Model.Today.Completed</dd></div>
+            <div><dt>Средно чакане</dt><dd>@DisplayText.Minutes(Model.Today.AverageWaitMinutes)</dd></div>
+            <div><dt>Отворени гишета</dt><dd>@Model.OpenCounters от @Model.ActiveCounters</dd></div>
+        </dl>
+
+        @if (Model.Today.Issued == 0)
+        {
+            <p class="qe-card qe-muted">Днес още няма издадени талони. Данните ще се появят тук веднага след първия.</p>
+        }
+        else
+        {
+            <div class="chart-grid">
+                <section class="qe-card">
+                    <h2 class="h5">Издадени талони по часове</h2>
+                    <partial name="_Columns" model="Model.ByHour" />
+                </section>
+                <section class="qe-card">
+                    <h2 class="h5">Талони по услуги</h2>
+                    <partial name="_Bars" model="Model.ByService" />
+                </section>
+            </div>
+        }
+
+        <div class="table-card">
+            <table class="table">
+                <caption>Гишетата в момента</caption>
+                <thead>
+                    <tr><th>Гише</th><th>Служител</th><th>Талон</th><th>Състояние</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var counter in Model.Counters)
+                    {
+                        <tr>
+                            <td class="fw-bold">@counter.Name</td>
+                            <td>@(counter.EmployeeName ?? "–")</td>
+                            <td>@(counter.ActiveTicket ?? "–")</td>
+                            <td>
+                                @if (counter.EmployeeName == null)
+                                {
+                                    <span class="qe-status qe-status-waiting">Затворено</span>
+                                }
+                                else
+                                {
+                                    <span class="qe-status qe-status-completed">@(counter.ActiveTicket == null ? "Свободно" : "Обслужва")</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

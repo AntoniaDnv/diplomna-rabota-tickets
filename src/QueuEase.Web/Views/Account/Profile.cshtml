@@ -1,0 +1,28 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "Профил";
+}
+
+<div class="qe-auth">
+    <partial name="_Alerts" />
+    <div class="qe-card p-4 p-md-5">
+        <h1>Профил</h1>
+        <form asp-action="Profile" method="post" data-once novalidate>
+            <div class="mb-3">
+                <label class="form-label" for="profile-email">Имейл</label>
+                <input id="profile-email" class="form-control" value="@Model.Email" disabled />
+            </div>
+            <div class="mb-4">
+                <label asp-for="FullName" class="form-label"></label>
+                <input asp-for="FullName" class="form-control" autocomplete="name" />
+                <span asp-validation-for="FullName" class="field-error"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Запази</button>
+            <a asp-action="ChangePassword" class="btn btn-outline-primary ms-2">Смяна на паролата</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

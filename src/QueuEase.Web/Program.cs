@@ -5,10 +5,13 @@ using QueuEase.Data;
 using QueuEase.Data.Entities;
 using QueuEase.Data.Seeding;
 using System.Threading.RateLimiting;
+using QueuEase.Services;
 using QueuEase.Services.Contracts;
 using QueuEase.Services.Identity;
-using QueuEase.Services.Implementations;
+using QueuEase.Services.Seeding;
 using QueuEase.Web;
+using QueuEase.Web.Hubs;
+using QueuEase.Web.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -53,7 +56,13 @@ builder.Services
         options.SignIn.RequireConfirmedAccount = true;
     })
     .AddEntityFrameworkStores<QueuEaseDbContext>()
+    .AddErrorDescriber<BulgarianIdentityErrors>()
+    .AddClaimsPrincipalFactory<QueuEaseClaimsFactory>()
     .AddDefaultTokenProviders();
+
+// How often the cookie's security stamp is compared with the database (the default is 30 minutes).
+// After a deactivation or a suspension the user is logged out within a minute.
+builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(1));
 
 builder.Services.AddScoped<IUserConfirmation<ApplicationUser>, ApprovedUserConfirmation>();
 
@@ -75,10 +84,11 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 // Services read "now" from TimeProvider instead of DateTime.UtcNow, so tests can use a fixed time.
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddScoped<ITicketService, TicketService>();
-builder.Services.AddScoped<ILocationService, LocationService>();
-builder.Services.AddScoped<IWorkplaceService, WorkplaceService>();
-builder.Services.AddScoped<IBoardService, BoardService>();
+builder.Services.AddQueuEaseServices();
+
+// Live updates of the board and the staff screens.
+builder.Services.AddSignalR();
+builder.Services.AddScoped<IQueueNotifier, SignalRQueueNotifier>();
 
 // The kiosk page is public, so issuing is limited per kiosk link: nobody can print thousands of tickets (spec 5.4).
 builder.Services.AddRateLimiter(options =>
@@ -86,6 +96,11 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy(RateLimitPolicies.Kiosk, context => RateLimitPartition.GetFixedWindowLimiter(
         partitionKey: context.Request.RouteValues["token"]?.ToString() ?? string.Empty,
         factory: _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+
+    // Registration is public too: at most 10 attempts a minute from one address.
+    options.AddPolicy(RateLimitPolicies.Signup, context => RateLimitPartition.GetFixedWindowLimiter(
+        partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
+        factory: _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
 
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.OnRejected = (context, cancellationToken) =>
@@ -100,6 +115,7 @@ builder.Services.AddControllersWithViews(options =>
 {
     // Every POST must carry the hidden token that <form> tag helpers add (protects against CSRF).
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+    options.Filters.Add(new MustChangePasswordFilter());
 });
 
 var app = builder.Build();
@@ -114,6 +130,7 @@ using (var scope = app.Services.CreateScope())
     {
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         await DemoUserSeeder.SeedAsync(db, userManager, app.Configuration["Seeding:DemoPassword"]);
+        await DemoHistorySeeder.SeedAsync(db, TimeProvider.System.GetUtcNow().UtcDateTime);
     }
 }
 
@@ -124,7 +141,13 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// An empty 404, 403 or 400 answer becomes our own page (HomeController.Status); the status code stays the same.
+app.UseStatusCodePagesWithReExecute("/Home/Status/{0}");
+
 app.UseHttpsRedirection();
+
+// Dates and numbers in the Bulgarian format, whatever the language of the server is.
+app.UseRequestLocalization("bg-BG");
 app.UseRouting();
 
 // After UseRouting, so the limiter can read the {token} route value.
@@ -135,6 +158,14 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+app.MapHub<QueueHub>("/hubs/queue");
+
+// /Manager/Services, /Admin/Locations, /SuperAdmin/Organizations...
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller}/{action=Index}/{id?}")
+    .WithStaticAssets();
 
 app.MapControllerRoute(
     name: "default",

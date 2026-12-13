@@ -1,0 +1,36 @@
+@model ManagerFormViewModel
+@{
+    ViewData["Title"] = "Нов управител";
+}
+
+<h1 class="h3">Нов управител</h1>
+
+@if (Model.Locations.Count == 0)
+{
+    <p class="qe-card">Първо <a asp-controller="Locations" asp-action="Create">създайте обект</a>: всеки управител отговаря за един обект.</p>
+}
+else
+{
+    <form method="post" class="qe-card form-card" data-once novalidate>
+        <p class="qe-muted">Паролата е временна. Управителят избира своя при първия вход.</p>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+        <div class="mb-3">
+            <label asp-for="LocationId" class="form-label"></label>
+            <select asp-for="LocationId" class="form-select">
+                <option value="">Изберете обект</option>
+                @foreach (var location in Model.Locations)
+                {
+                    <option value="@location.Id">@location.Name</option>
+                }
+            </select>
+            <span asp-validation-for="LocationId" class="field-error"></span>
+        </div>
+        <partial name="_NewUserFields" />
+        <button type="submit" class="btn btn-primary">Създай</button>
+        <a asp-action="Index" class="btn btn-link">Отказ</a>
+    </form>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

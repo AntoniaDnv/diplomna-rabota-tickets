@@ -1,0 +1,38 @@
+@model TicketHistoryDto
+@{
+    var ticket = Model.Ticket;
+    ViewData["Title"] = $"Талон {ticket.DisplayNumber}";
+}
+
+<div class="page-head">
+    <h1 class="h3">Талон @ticket.DisplayNumber</h1>
+    <partial name="_StatusPill" model="ticket.Status" />
+</div>
+<p class="qe-muted">@ticket.LocationName, @ticket.ServiceName, @ticket.IssueDate.ToString("dd.MM.yyyy")</p>
+
+<dl class="kpis">
+    <div><dt>Чакане до първо извикване</dt><dd>@DisplayText.Minutes(ticket.WaitMinutes)</dd></div>
+    <div><dt>Обслужване</dt><dd>@DisplayText.Minutes(ticket.ServiceMinutes)</dd></div>
+</dl>
+
+<div class="table-card">
+    <table class="table">
+        <caption>История</caption>
+        <thead>
+            <tr><th>Час</th><th>Събитие</th><th>Услуга</th><th>Служител</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.Events)
+            {
+                <tr>
+                    <td>@item.OccurredAtLocal.ToString("dd.MM.yyyy HH:mm:ss")</td>
+                    <td class="fw-bold">@DisplayText.Of(item.Type)</td>
+                    <td>@(item.FromService == null ? item.ToService : $"{item.FromService} → {item.ToService}")</td>
+                    <td>@(item.EmployeeName ?? "–")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<a asp-action="Index">Към справките</a>

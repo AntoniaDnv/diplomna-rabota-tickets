@@ -13,7 +13,7 @@ public interface IWorkplaceService
     // Returns an active ticket to the queue with its place kept (spec 7).
     Task<OperationResult> CloseCounterAsync(string employeeId);
 
-    // Calls the oldest waiting ticket of the counter's services; the value is its number.
+    // Calls the next ticket according to the counter's calling mode; the value is its number.
     Task<OperationResult<string>> CallNextAsync(string employeeId);
 
     Task<OperationResult> StartServiceAsync(string employeeId);
@@ -21,4 +21,11 @@ public interface IWorkplaceService
     Task<OperationResult> CompleteAsync(string employeeId);
 
     Task<OperationResult> NoShowAsync(string employeeId);
+
+    // The active ticket goes back to the same queue and keeps its place.
+    Task<OperationResult> ReturnToQueueAsync(string employeeId);
+
+    // The active ticket moves to another service of the location and keeps its number.
+    // toEndOfQueue: false keeps the place; true puts it last (spec 4.2).
+    Task<OperationResult> RedirectAsync(string employeeId, int serviceId, bool toEndOfQueue);
 }

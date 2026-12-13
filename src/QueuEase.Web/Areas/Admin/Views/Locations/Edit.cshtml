@@ -1,0 +1,26 @@
+@model LocationFormViewModel
+@{
+    ViewData["Title"] = Model.Id == null ? "Нов обект" : "Редакция на обект";
+}
+
+<h1 class="h3">@ViewData["Title"]</h1>
+
+<form method="post" class="qe-card form-card" data-once novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="field-error"></span>
+    </div>
+    <div class="mb-4">
+        <label asp-for="Address" class="form-label"></label>
+        <input asp-for="Address" class="form-control" />
+        <span asp-validation-for="Address" class="field-error"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Запази</button>
+    <a asp-action="Index" class="btn btn-link">Отказ</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

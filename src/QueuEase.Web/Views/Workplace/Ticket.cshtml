@@ -1,0 +1,22 @@
+@model IssuedTicketDto
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = Model.DisplayNumber;
+}
+
+@* A ticket issued by an employee, printed on the printer of the counter. *@
+<div class="qe-screen" data-auto-print="@(Model.AutoPrint ? "true" : null)">
+    <div class="ticket">
+        <div class="ticket-paper">
+            <p class="ticket-label">Номер</p>
+            <div class="ticket-number">@Model.DisplayNumber</div>
+            <p class="ticket-service">@Model.ServiceName</p>
+            <p class="qe-muted mb-0">Издаден в @Model.IssuedAtLocal.ToString("HH:mm") на @Model.IssuedAtLocal.ToString("dd.MM.yyyy")</p>
+            <p class="ticket-hint">Моля, изчакайте вашият номер да бъде извикан на таблото.</p>
+        </div>
+        <div class="ticket-actions no-print">
+            <button type="button" class="btn btn-outline-primary btn-xl" onclick="window.print()">Отпечатай</button>
+            <a class="btn btn-primary btn-xl" asp-action="Index">Към работното място</a>
+        </div>
+    </div>
+</div>

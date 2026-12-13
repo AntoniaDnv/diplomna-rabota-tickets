@@ -1,0 +1,11 @@
+@model StaffListViewModel
+@{
+    ViewData["Title"] = "Служители";
+}
+
+<h1 class="h3">Служители</h1>
+<p class="qe-muted">
+    Новите служители се регистрират сами с кода от <a asp-controller="Links" asp-action="Index">Киоск и табло</a> и чакат вашето одобрение.
+</p>
+
+<partial name="_StaffList" />

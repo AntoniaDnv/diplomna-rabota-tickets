@@ -1,18 +1,7 @@
-﻿// Small helpers used by several pages. Every helper is switched on by a data-* attribute in the HTML,
+// Small helpers used by several pages. Every helper is switched on by a data-* attribute in the HTML,
 // so a page without that attribute is not affected. The pages also work without JavaScript.
 
 document.addEventListener("DOMContentLoaded", () => {
-    // <form data-once>: after the first submit the button is disabled, so a double click
-    // (or an impatient tap on the kiosk) does not send the same action twice.
-    document.querySelectorAll("form[data-once]").forEach(form => {
-        form.addEventListener("submit", () => {
-            form.querySelectorAll("button[type=submit]").forEach(button => {
-                button.classList.add("is-busy");
-                button.setAttribute("aria-disabled", "true");
-            });
-        });
-    });
-
     // <button data-password-toggle="Password">: shows or hides the password in the field with that id.
     document.querySelectorAll("[data-password-toggle]").forEach(button => {
         const input = document.getElementById(button.dataset.passwordToggle);
@@ -22,6 +11,14 @@ document.addEventListener("DOMContentLoaded", () => {
             input.type = show ? "text" : "password";
             button.textContent = show ? "Скрий" : "Покажи";
             button.setAttribute("aria-pressed", String(show));
+        });
+    });
+
+    // <button data-copy="text">: copies the text.
+    document.querySelectorAll("[data-copy]").forEach(button => {
+        button.addEventListener("click", async () => {
+            await navigator.clipboard.writeText(button.dataset.copy);
+            button.textContent = "Копирано";
         });
     });
 
@@ -55,14 +52,83 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 1000);
     });
 
-    // <div data-latest-call="B007 Гише 2">: the board highlights a call only when it is new,
-    // not on every 10-second reload. The last shown call is remembered in sessionStorage.
+    // <div data-auto-print>: prints the ticket as soon as it is shown (a setting of the location).
+    if (document.querySelector("[data-auto-print]")) {
+        window.print();
+    }
+
+    highlightNewCall();
+});
+
+// <div data-latest-call="B007 Гише 2">: the board highlights a call only when it is new,
+// not on every reload. The last shown call is remembered in sessionStorage.
+function highlightNewCall() {
     const latest = document.querySelector("[data-latest-call]");
-    if (latest) {
-        const call = latest.dataset.latestCall;
-        if (sessionStorage.getItem("qe-latest-call") !== call) {
-            latest.classList.add("is-new");
-            sessionStorage.setItem("qe-latest-call", call);
+    if (!latest) return;
+
+    const call = latest.dataset.latestCall;
+    if (sessionStorage.getItem("qe-latest-call") !== call) {
+        latest.classList.add("is-new");
+        sessionStorage.setItem("qe-latest-call", call);
+    }
+}
+
+// One listener for all forms, also for those that live updates add later.
+document.addEventListener("submit", event => {
+    const form = event.target;
+
+    // The browser or jquery-validation stopped the form (a field is not valid).
+    if (event.defaultPrevented) return;
+
+    // <form data-confirm="Question?">: asks first and continues only after "Да".
+    if (form.dataset.confirm && !form.dataset.confirmed) {
+        event.preventDefault();
+        askToConfirm(form);
+        return;
+    }
+
+    // <form data-once>: a double click (or an impatient tap on the kiosk) does not send the action twice.
+    if ("once" in form.dataset) {
+        if (form.dataset.sent) {
+            event.preventDefault();
+            return;
         }
+
+        form.dataset.sent = "true";
+        form.querySelectorAll("button[type=submit]").forEach(button => {
+            button.classList.add("is-busy");
+            button.setAttribute("aria-disabled", "true");
+        });
     }
 });
+
+// "Back" can show the page exactly as it was left, with busy buttons: start clean.
+window.addEventListener("pageshow", event => {
+    if (event.persisted) window.location.reload();
+});
+
+// The browser's own <dialog>: it keeps the focus inside and closes with Esc.
+function askToConfirm(form) {
+    const dialog = document.createElement("dialog");
+    dialog.className = "qe-dialog";
+    dialog.setAttribute("aria-labelledby", "qe-dialog-text");
+    dialog.innerHTML = `
+        <form method="dialog">
+            <p id="qe-dialog-text"></p>
+            <button value="no" class="btn btn-outline-primary" autofocus>Не</button>
+            <button value="yes" class="btn btn-primary">Да</button>
+        </form>`;
+    // textContent, not innerHTML: the question can contain a name typed by a user.
+    dialog.querySelector("p").textContent = form.dataset.confirm;
+
+    dialog.addEventListener("close", () => {
+        dialog.remove();
+        if (dialog.returnValue === "yes") {
+            form.dataset.confirmed = "true";
+            form.requestSubmit();
+        }
+    });
+
+    document.body.append(dialog);
+    dialog.showModal();
+}

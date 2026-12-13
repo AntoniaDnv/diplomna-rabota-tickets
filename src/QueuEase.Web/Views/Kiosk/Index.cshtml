@@ -5,7 +5,7 @@
     var token = Context.GetRouteValue("token");
 }
 
-<div class="qe-screen">
+<div class="qe-screen" data-live-root data-live-token="@token">
     <header class="qe-screen-header">
         <div class="d-flex align-items-center gap-3">
             <span class="qe-brand"><partial name="_Brand" /></span>
@@ -43,7 +43,7 @@
                     <span class="qe-letter" aria-hidden="true">@service.Prefix</span>
                     <span>
                         <span class="kiosk-card-name">@service.Name</span>
-                        <span class="kiosk-card-waiting">
+                        <span class="kiosk-card-waiting" data-live="service-@service.Id">
                             @(service.Waiting == 0 ? "Няма чакащи" : service.Waiting == 1 ? "1 чакащ" : $"{service.Waiting} чакащи")
                         </span>
                     </span>

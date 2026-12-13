@@ -1,0 +1,136 @@
+@model ReportDto
+@{
+    ViewData["Title"] = "Справки";
+    var filter = Model.Filter;
+    var summary = Model.Summary;
+}
+
+<h1 class="h3">Справки</h1>
+
+<form method="get" class="filters">
+    <div>
+        <label for="from" class="form-label">От дата</label>
+        <input id="from" name="from" type="date" class="form-control" value="@filter.From.ToString("yyyy-MM-dd")" />
+    </div>
+    <div>
+        <label for="to" class="form-label">До дата</label>
+        <input id="to" name="to" type="date" class="form-control" value="@filter.To.ToString("yyyy-MM-dd")" />
+    </div>
+    @if (Model.Locations.Count > 1)
+    {
+        <div>
+            <label for="locationId" class="form-label">Обект</label>
+            <select id="locationId" name="locationId" class="form-select">
+                <option value="">Всички</option>
+                @foreach (var option in Model.Locations)
+                {
+                    <option value="@option.Value" selected="@(option.Value == filter.LocationId?.ToString())">@option.Text</option>
+                }
+            </select>
+        </div>
+    }
+    <div>
+        <label for="serviceId" class="form-label">Услуга</label>
+        <select id="serviceId" name="serviceId" class="form-select">
+            <option value="">Всички</option>
+            @foreach (var option in Model.Services)
+            {
+                <option value="@option.Value" selected="@(option.Value == filter.ServiceId?.ToString())">@option.Text</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="employeeId" class="form-label">Служител</label>
+        <select id="employeeId" name="employeeId" class="form-select">
+            <option value="">Всички</option>
+            @foreach (var option in Model.Employees)
+            {
+                <option value="@option.Value" selected="@(option.Value == filter.EmployeeId)">@option.Text</option>
+            }
+        </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Покажи</button>
+    @* The same form, sent to another address: the file always matches the chosen filters. *@
+    <button type="submit" class="btn btn-outline-primary" formaction="@Url.Action("Csv")">Изтегли CSV</button>
+</form>
+
+<dl class="kpis">
+    <div><dt>Издадени</dt><dd>@summary.Issued</dd></div>
+    <div><dt>Приключени</dt><dd>@summary.Completed</dd></div>
+    <div><dt>Неявили се</dt><dd>@summary.NoShow</dd></div>
+    <div><dt>Неприключени</dt><dd>@summary.Expired</dd></div>
+    <div><dt>Средно чакане</dt><dd>@DisplayText.Minutes(summary.AverageWaitMinutes)</dd></div>
+    <div><dt>Средно обслужване</dt><dd>@DisplayText.Minutes(summary.AverageServiceMinutes)</dd></div>
+</dl>
+
+@if (summary.Issued == 0)
+{
+    <p class="qe-card qe-muted">Няма талони за избрания период и филтри.</p>
+}
+else
+{
+    @* More than a month of columns would not fit; the tables below still cover the whole period. *@
+    @if (Model.ByDay.Count is > 1 and <= 31)
+    {
+        <section class="qe-card mb-4">
+            <h2 class="h5">Издадени талони по дни</h2>
+            <partial name="_Columns" model="Model.ByDay.Select(d => new CountDto(d.Name, d.Summary.Issued)).ToList()" />
+        </section>
+    }
+
+    @foreach (var (title, firstColumn, groups) in new[] { ("По услуги", "Услуга", Model.ByService), ("По служители", "Служител", Model.ByEmployee) })
+    {
+        <div class="table-card">
+            <table class="table">
+                <caption>@title</caption>
+                <thead>
+                    <tr>
+                        <th>@firstColumn</th>
+                        <th class="text-end">Талони</th>
+                        <th class="text-end">Приключени</th>
+                        <th class="text-end">Неявили се</th>
+                        <th class="text-end">Средно чакане</th>
+                        <th class="text-end">Средно обслужване</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var group in groups)
+                    {
+                        <tr>
+                            <td class="fw-bold">@group.Name</td>
+                            <td class="text-end">@group.Summary.Issued</td>
+                            <td class="text-end">@group.Summary.Completed</td>
+                            <td class="text-end">@group.Summary.NoShow</td>
+                            <td class="text-end">@DisplayText.Minutes(group.Summary.AverageWaitMinutes)</td>
+                            <td class="text-end">@DisplayText.Minutes(group.Summary.AverageServiceMinutes)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <div class="table-card">
+        <table class="table">
+            <caption>Последни талони@(summary.Issued > Model.LatestTickets.Count ? $" ({Model.LatestTickets.Count} от {summary.Issued}; всички са в CSV файла)" : null)</caption>
+            <thead>
+                <tr><th>Дата</th><th>Номер</th><th>Услуга</th><th>Издаден</th><th>Гише</th><th>Служител</th><th>Състояние</th><th><span class="visually-hidden">История</span></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var ticket in Model.LatestTickets)
+                {
+                    <tr>
+                        <td>@ticket.IssueDate.ToString("dd.MM.yyyy")</td>
+                        <td class="fw-bold">@ticket.DisplayNumber</td>
+                        <td>@ticket.ServiceName</td>
+                        <td>@SofiaTime.ToLocal(ticket.IssuedAt).ToString("HH:mm")</td>
+                        <td>@(ticket.CounterName ?? "–")</td>
+                        <td>@(ticket.EmployeeName ?? "–")</td>
+                        <td><partial name="_StatusPill" model="ticket.Status" /></td>
+                        <td class="text-end"><a asp-action="Ticket" asp-route-id="@ticket.Id" aria-label="История на талон @ticket.DisplayNumber">История</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

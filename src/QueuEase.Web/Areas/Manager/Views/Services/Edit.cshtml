@@ -1,0 +1,33 @@
+@model ServiceFormViewModel
+@{
+    ViewData["Title"] = Model.Id == null ? "Нова услуга" : "Редакция на услуга";
+}
+
+<h1 class="h3">@ViewData["Title"]</h1>
+
+<form method="post" class="qe-card form-card" data-once novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <input type="hidden" asp-for="PrefixIsLocked" />
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="field-error"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="NameEn" class="form-label"></label>
+        <input asp-for="NameEn" class="form-control" />
+        <span asp-validation-for="NameEn" class="field-error"></span>
+    </div>
+    <div class="mb-4">
+        <label asp-for="Prefix" class="form-label"></label>
+        <input asp-for="Prefix" class="form-control prefix-input" maxlength="3" readonly="@Model.PrefixIsLocked" />
+        <div class="form-text">@(Model.PrefixIsLocked ? "Вече има издадени талони с този префикс, затова не се променя." : "Буквите пред номера на талона: A дава A001, A002…")</div>
+        <span asp-validation-for="Prefix" class="field-error"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Запази</button>
+    <a asp-action="Index" class="btn btn-link">Отказ</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

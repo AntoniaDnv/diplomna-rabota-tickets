@@ -1,0 +1,68 @@
+@model LocationLinksDto
+@{
+    ViewData["Title"] = "Киоск и табло";
+    var baseUrl = (string)ViewData["BaseUrl"]!;
+
+    // Only the beginning of a key is visible; the whole link is in the buttons.
+    string Mask(string token) => $"{token[..4]}{new string('•', 12)}";
+
+    var screens = new[]
+    {
+        (Title: "Киоск", Hint: "Отворете връзката веднъж на таблета на входа.", Path: "kiosk", Token: Model.KioskToken, Key: LocationKey.Kiosk),
+        (Title: "Табло", Hint: "Отворете връзката на екрана в чакалнята.", Path: "board", Token: Model.BoardToken, Key: LocationKey.Board),
+    };
+}
+
+<h1 class="h3 mb-1">Киоск и табло</h1>
+<p class="qe-muted">@Model.LocationName</p>
+
+<div class="alert alert-warning">
+    Тези връзки работят като ключове: който ги има, може да издава талони или да гледа таблото. Не ги публикувайте.
+</div>
+
+<div class="card-grid">
+    @foreach (var screen in screens)
+    {
+        var url = $"{baseUrl}/{screen.Path}/{screen.Token}";
+        <section class="qe-card">
+            <h2 class="h5">@screen.Title</h2>
+            <p class="qe-muted">@screen.Hint</p>
+            <p><code>@baseUrl/@screen.Path/@Mask(screen.Token)</code></p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="@url" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Отвори</a>
+                <button type="button" class="btn btn-outline-primary btn-sm" data-copy="@url">Копирай връзката</button>
+                <form asp-action="Regenerate" method="post" data-once
+                      data-confirm="Да се създаде ли нова връзка? Старата спира веднага и устройството трябва да отвори новата.">
+                    <input type="hidden" name="key" value="@screen.Key" />
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Нова връзка</button>
+                </form>
+            </div>
+        </section>
+    }
+
+    <section class="qe-card">
+        <h2 class="h5">Код за служители</h2>
+        <p class="qe-muted">Дайте го на новите служители, за да се регистрират към този обект.</p>
+        <p><code class="fs-5">@Model.JoinCode</code></p>
+        <form asp-action="Regenerate" method="post" data-once data-confirm="Да се създаде ли нов код? Старият спира веднага.">
+            <input type="hidden" name="key" value="@LocationKey.JoinCode" />
+            <button type="submit" class="btn btn-outline-danger btn-sm">Нов код</button>
+        </form>
+    </section>
+
+    <section class="qe-card">
+        <h2 class="h5">Настройки на талоните</h2>
+        <form asp-action="Settings" method="post" data-once>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="auto-print" name="AutoPrint" value="true" checked="@Model.AutoPrint" />
+                <label class="form-check-label" for="auto-print">Автоматичен печат след издаване</label>
+            </div>
+            <div class="mb-3">
+                <label for="expiry" class="form-label">Талонът изтича след (часове)</label>
+                <input id="expiry" name="TicketExpiryHours" type="number" min="1" max="48" required value="@Model.TicketExpiryHours" class="form-control number-input" />
+                <div class="form-text">Незавършен талон, по-стар от това, става „Неприключен“.</div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Запази</button>
+        </form>
+    </section>
+</div>
