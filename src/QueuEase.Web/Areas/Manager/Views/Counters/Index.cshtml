@@ -1,0 +1,71 @@
+@model IReadOnlyList<CounterRowDto>
+@{
+    ViewData["Title"] = "Гишета";
+}
+
+<div class="page-head">
+    <h1 class="h3">Гишета</h1>
+    <a asp-action="Create" class="btn btn-primary">Ново гише</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <p class="qe-card qe-muted">Служителите отварят гише, за да извикват талони. Създайте първото.</p>
+}
+else
+{
+    <div class="table-card">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Гише</th>
+                    <th>Услуги по приоритет</th>
+                    <th>Ред на извикване</th>
+                    <th>Служител сега</th>
+                    <th>Състояние</th>
+                    <th><span class="visually-hidden">Действия</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var counter in Model)
+                {
+                    <tr>
+                        <td class="fw-bold">@counter.Name</td>
+                        <td>@(counter.Services.Count == 0 ? "Няма избрани услуги" : string.Join(", ", counter.Services.Select(s => s.ServiceName)))</td>
+                        <td>@DisplayText.Of(counter.CallingMode)</td>
+                        <td>@(counter.EmployeeName ?? "–")@(counter.ActiveTicket == null ? null : $", талон {counter.ActiveTicket}")</td>
+                        <td>
+                            @if (!counter.IsActive)
+                            {
+                                <span class="qe-status qe-status-waiting">Неактивно</span>
+                            }
+                            else if (counter.EmployeeName != null)
+                            {
+                                <span class="qe-status qe-status-completed">Отворено</span>
+                            }
+                            else
+                            {
+                                <span class="qe-status qe-status-waiting">Затворено</span>
+                            }
+                        </td>
+                        <td class="row-actions">
+                            @if (counter.EmployeeName != null)
+                            {
+                                <form asp-action="Release" asp-route-id="@counter.Id" method="post" data-once
+                                      data-confirm="@($"Да се освободи ли {counter.Name} от {counter.EmployeeName}? Активният талон се връща в опашката със запазено място.")">
+                                    <button type="submit" class="btn btn-outline-primary btn-sm">Освободи</button>
+                                </form>
+                            }
+                            <a asp-action="Edit" asp-route-id="@counter.Id" class="btn btn-outline-primary btn-sm">Редактирай</a>
+                            <form asp-action="SetActive" asp-route-id="@counter.Id" method="post" data-once
+                                  data-confirm="@(counter.IsActive ? $"Да се деактивира ли {counter.Name}? Активният талон се връща в опашката." : null)">
+                                <input type="hidden" name="isActive" value="@(counter.IsActive ? "false" : "true")" />
+                                <button type="submit" class="btn btn-sm @(counter.IsActive ? "btn-outline-danger" : "btn-primary")">@(counter.IsActive ? "Деактивирай" : "Активирай")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

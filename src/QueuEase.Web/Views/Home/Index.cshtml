@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewData["Title"] = "Електронна опашка";
     ViewData["HideTopBar"] = true;   // this page draws its own header
     ViewData["FullWidth"] = true;
@@ -17,13 +17,12 @@
     <div class="lp-header-actions">
         @if (User.Identity?.IsAuthenticated == true)
         {
-            <a class="btn btn-primary btn-pill" asp-controller="Workplace" asp-action="Index">Към работното място</a>
+            <a class="btn btn-primary btn-pill" asp-controller="Home" asp-action="Start">Към моя екран</a>
         }
         else
         {
             <a class="btn btn-outline-primary btn-pill" asp-controller="Account" asp-action="Login">Вход</a>
-            @* The registration form comes in the next step (Phase 4b). *@
-            <a class="btn btn-primary btn-pill" href="~/register/organization">Регистрирай организация</a>
+            <a class="btn btn-primary btn-pill" asp-controller="Signup" asp-action="Organization">Регистрирай организация</a>
         }
     </div>
 </header>
@@ -36,7 +35,7 @@
         и създайте по-добро преживяване при всяко посещение.
     </p>
     <div class="lp-cta">
-        <a class="btn btn-primary btn-pill btn-xl" href="~/register/organization">Регистрирай организация</a>
+        <a class="btn btn-primary btn-pill btn-xl" asp-controller="Signup" asp-action="Organization">Регистрирай организация</a>
         <a class="btn btn-outline-primary btn-pill btn-xl" href="#kak-raboti">Виж как работи</a>
     </div>
 </section>

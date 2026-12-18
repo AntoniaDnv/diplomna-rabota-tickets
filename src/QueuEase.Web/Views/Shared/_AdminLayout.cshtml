@@ -1,0 +1,50 @@
+@{
+    Layout = "_Layout";
+    ViewData["FullWidth"] = true;
+    var controller = (string?)ViewContext.RouteData.Values["controller"];
+
+    // The menu depends on the role. The links are only a convenience:
+    // access is checked by [Authorize] on the controllers.
+    var items = new List<(string Text, string Area, string Controller)>();
+    if (User.IsInRole("SuperAdmin"))
+    {
+        items.Add(("Организации", "SuperAdmin", "Organizations"));
+    }
+    if (User.IsInRole("Admin"))
+    {
+        items.Add(("Обекти", "Admin", "Locations"));
+        items.Add(("Управители", "Admin", "Managers"));
+        items.Add(("Справки", "", "Reports"));
+    }
+    if (User.IsInRole("Manager"))
+    {
+        items.Add(("Общ преглед", "Manager", "Overview"));
+        items.Add(("Услуги", "Manager", "Services"));
+        items.Add(("Гишета", "Manager", "Counters"));
+        items.Add(("Служители", "Manager", "Employees"));
+        items.Add(("Справки", "", "Reports"));
+        items.Add(("Киоск и табло", "Manager", "Links"));
+    }
+}
+
+@section Head { @await RenderSectionAsync("Head", required: false) }
+@section Styles { @await RenderSectionAsync("Styles", required: false) }
+@section Scripts { @await RenderSectionAsync("Scripts", required: false) }
+
+<div class="admin">
+    <nav class="admin-menu" aria-label="Управление">
+        <ul>
+            @foreach (var item in items)
+            {
+                <li>
+                    <a asp-area="@item.Area" asp-controller="@item.Controller" asp-action="Index"
+                       aria-current="@(item.Controller == controller ? "page" : null)">@item.Text</a>
+                </li>
+            }
+        </ul>
+    </nav>
+    <div class="admin-content">
+        <partial name="_Alerts" />
+        @RenderBody()
+    </div>
+</div>

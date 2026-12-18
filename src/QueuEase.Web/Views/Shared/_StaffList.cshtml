@@ -1,0 +1,52 @@
+@model StaffListViewModel
+@* Used for the managers (administrator) and for the employees (manager). *@
+
+<form method="get" class="filters">
+    <div>
+        <label for="search" class="form-label">Име или имейл</label>
+        <input id="search" name="search" value="@Model.Search" class="form-control" type="search" />
+    </div>
+    <button type="submit" class="btn btn-outline-primary">Търси</button>
+</form>
+
+@if (Model.Staff.Count == 0)
+{
+    <p class="qe-card qe-muted">@(string.IsNullOrWhiteSpace(Model.Search) ? "Още няма акаунти." : "Няма резултати за това търсене.")</p>
+}
+else
+{
+    <div class="table-card">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Име</th>
+                    <th>Имейл</th>
+                    <th>Обект</th>
+                    <th>Гише сега</th>
+                    <th>Акаунт</th>
+                    <th><span class="visually-hidden">Действия</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var person in Model.Staff)
+                {
+                    <tr>
+                        <td class="fw-bold">@person.FullName</td>
+                        <td>@person.Email</td>
+                        <td>@person.LocationName</td>
+                        <td>@(person.CounterName ?? "–")</td>
+                        <td><span class="qe-status qe-status-@(person.IsApproved ? "completed" : "called")">@(person.IsApproved ? "Одобрен" : "Неодобрен")</span></td>
+                        <td class="row-actions">
+                            <a asp-action="ResetPassword" asp-route-id="@person.Id" class="btn btn-outline-primary btn-sm">Нова парола</a>
+                            <form asp-action="SetApproved" asp-route-id="@person.Id" method="post" data-once
+                                  data-confirm="@(person.IsApproved ? $"Да се спре ли достъпът на {person.FullName}? Ако работи на гише, то ще бъде освободено." : null)">
+                                <input type="hidden" name="isApproved" value="@(person.IsApproved ? "false" : "true")" />
+                                <button type="submit" class="btn btn-sm @(person.IsApproved ? "btn-outline-danger" : "btn-primary")">@(person.IsApproved ? "Спри достъпа" : "Одобри")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -7,11 +7,11 @@
 }
 
 @section Head {
-    @* Reloads every 10 seconds. Live updates without reloading (SignalR) come in February. *@
-    <meta http-equiv="refresh" content="10" />
+    @* Live updates come from live.js; without JavaScript the page reloads itself. *@
+    <noscript><meta http-equiv="refresh" content="30" /></noscript>
 }
 
-<div class="qe-screen board">
+<div class="qe-screen board" data-live-root data-live-token="@Context.GetRouteValue("token")">
     <header class="qe-screen-header">
         <div class="d-flex align-items-center gap-3">
             <span class="qe-brand"><partial name="_Brand" /></span>
@@ -25,7 +25,7 @@
 
     <h1>Моля, следете своя номер.</h1>
 
-    <div class="board-grid">
+    <div class="board-grid" data-live="board">
         @if (latest == null)
         {
             <section class="board-now">

@@ -1,0 +1,15 @@
+@model IReadOnlyList<CountDto>
+@{
+    // A column chart from plain HTML: one colour, the exact number above every column.
+    var max = Math.Max(1, Model.Select(c => c.Count).DefaultIfEmpty().Max());
+}
+<ol class="chart-columns">
+    @foreach (var column in Model)
+    {
+        <li title="@column.Label: @column.Count">
+            <span class="chart-value">@column.Count</span>
+            <span class="chart-column" style="height: @(column.Count * 100 / max)%"></span>
+            <span class="chart-label">@column.Label</span>
+        </li>
+    }
+</ol>

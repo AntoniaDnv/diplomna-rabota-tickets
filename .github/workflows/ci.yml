@@ -7,7 +7,9 @@ on:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    # Windows, because its runner has SQL Server LocalDB: the database tests use the same
+    # database engine as the development computer, and no password is needed.
+    runs-on: windows-latest
 
     steps:
       - uses: actions/checkout@v4
@@ -19,4 +21,18 @@ jobs:
 
       - run: dotnet restore QueuEase.slnx
       - run: dotnet build QueuEase.slnx --configuration Release --no-restore
-      - run: dotnet test QueuEase.slnx --configuration Release --no-build
+
+      - name: Start LocalDB
+        run: sqllocaldb start MSSQLLocalDB
+
+      - run: dotnet test QueuEase.slnx --configuration Release --no-build --collect:"XPlat Code Coverage" --results-directory coverage
+
+      # The specification asks for at least 65% of the business logic (section 11).
+      - name: Check the coverage of QueuEase.Services
+        shell: pwsh
+        run: |
+          $file = Get-ChildItem coverage -Recurse -Filter coverage.cobertura.xml | Select-Object -First 1
+          $services = ([xml](Get-Content $file -Raw)).coverage.packages.package | Where-Object name -eq 'QueuEase.Services'
+          $percent = [math]::Round([double]$services.'line-rate' * 100, 1)
+          Write-Host "QueuEase.Services: $percent%"
+          if ($percent -lt 65) { throw "The coverage is below 65%." }

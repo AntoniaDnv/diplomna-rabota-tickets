@@ -37,6 +37,7 @@
     --bs-link-hover-color-rgb: 16, 41, 46;
     --bs-border-color: var(--qe-border);
     --bs-secondary-color: var(--qe-ink-soft);
+    --bs-code-color: var(--qe-deep-teal);
 }
 
 body {
@@ -289,6 +290,365 @@ h1, h2, h3 {
 
 .qe-password-toggle:hover {
     background: var(--qe-sage-soft);
+}
+
+/* ---------- Management pages: menu on the left, content on the right ---------- */
+
+.admin {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    max-width: 90rem;
+    margin: 0 auto;
+}
+
+.admin-menu {
+    padding: 1.5rem 1rem;
+    border-right: 1px solid var(--qe-border);
+}
+
+.admin-menu ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.admin-menu a {
+    display: block;
+    padding: 0.6rem 0.9rem;
+    border-radius: var(--qe-radius);
+    color: var(--qe-ink-soft);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.admin-menu a:hover {
+    background: var(--qe-sage-soft);
+    color: var(--qe-deep-teal);
+}
+
+.admin-menu a[aria-current] {
+    background: var(--qe-deep-teal);
+    color: var(--qe-white);
+}
+
+.admin-content {
+    padding: 1.5rem 2rem 2.5rem;
+}
+
+.page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1rem;
+    margin: 1rem 0 1.5rem;
+}
+
+.form-select {
+    border-radius: var(--qe-radius);
+    border-color: var(--qe-border);
+    padding: 0.7rem 2.25rem 0.7rem 0.9rem;
+}
+
+.form-check-input:checked {
+    background-color: var(--qe-deep-teal);
+    border-color: var(--qe-deep-teal);
+}
+
+.form-check-input {
+    border-color: var(--qe-ink-soft);
+}
+
+.btn-link {
+    --bs-btn-color: var(--qe-deep-teal);
+    --bs-btn-hover-color: var(--qe-deep-teal-hover);
+}
+
+/* A long name is cut on a phone, so the logout button stays on the same line. */
+.qe-topbar .nav-link {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.form-card {
+    max-width: 34rem;
+}
+
+.prefix-input,
+.number-input {
+    max-width: 7rem;
+}
+
+.prefix-input {
+    text-transform: uppercase;
+}
+
+.service-choice {
+    display: grid;
+    grid-template-columns: 1fr auto 5rem;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--qe-border);
+}
+
+.service-choice .field-error {
+    grid-column: 1 / -1;
+}
+
+.card-grid,
+.chart-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+}
+
+.table-card {
+    background: var(--qe-white);
+    border: 1px solid var(--qe-border);
+    border-radius: var(--qe-radius-lg);
+    margin-bottom: 1.5rem;
+    padding: 0.5rem 1rem;
+    overflow-x: auto; /* a wide table scrolls here, not the whole page */
+    position: relative; /* keeps the visually hidden headers inside the scrolling area */
+}
+
+.table-card .table {
+    --bs-table-bg: transparent;
+    margin: 0;
+    vertical-align: middle;
+}
+
+.table-card caption {
+    caption-side: top;
+    color: var(--qe-ink);
+    font-weight: 700;
+    font-size: 1.1rem;
+}
+
+.table-card th {
+    color: var(--qe-ink-soft);
+    font-size: 0.9rem;
+    white-space: nowrap;
+}
+
+.table-card tr:last-child td {
+    border-bottom: 0;
+}
+
+.row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.btn-sm {
+    padding: 0.35rem 0.8rem;
+}
+
+.alert-warning {
+    background: var(--qe-called-bg);
+    color: var(--qe-called-fg);
+}
+
+/* Summary numbers */
+.kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 1rem;
+    margin: 0 0 1.5rem;
+}
+
+.kpis div {
+    background: var(--qe-white);
+    border: 1px solid var(--qe-border);
+    border-radius: var(--qe-radius);
+    padding: 0.9rem 1.1rem;
+}
+
+.kpis dt {
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: var(--qe-ink-soft);
+}
+
+.kpis dd {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 800;
+}
+
+/* ---------- Charts from plain HTML: one series, one colour, the number next to every bar ---------- */
+
+.chart-columns {
+    display: flex;
+    gap: 0.35rem;
+    height: 14rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+    overflow-x: auto;
+}
+
+.chart-columns li {
+    flex: 1 0 2.1rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.chart-column {
+    width: 100%;
+    max-width: 2.25rem;
+    min-height: 1px;
+    flex: 0 1 auto;
+    background: var(--qe-muted-teal);
+    border-radius: 4px 4px 0 0;
+}
+
+.chart-columns li:hover .chart-column,
+.chart-bars li:hover .chart-bar {
+    background: var(--qe-deep-teal);
+}
+
+.chart-columns .chart-label {
+    width: 100%;
+    border-top: 1px solid var(--qe-border);
+    padding-top: 0.25rem;
+    text-align: center;
+}
+
+.chart-label {
+    font-size: 0.8rem;
+    color: var(--qe-ink-soft);
+}
+
+.chart-value {
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.chart-bars {
+    list-style: none;
+    margin: 1rem 0 0;
+    padding: 0;
+}
+
+.chart-bars li {
+    display: grid;
+    grid-template-columns: 8rem 1fr 2.5rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.4rem 0;
+}
+
+.chart-bars .chart-label {
+    font-size: 0.95rem;
+}
+
+.chart-bar {
+    display: block;
+    height: 1.1rem;
+    min-width: 1px;
+    background: var(--qe-muted-teal);
+    border-radius: 0 4px 4px 0;
+}
+
+/* ---------- Confirmation dialog and error pages ---------- */
+
+.qe-dialog {
+    max-width: 28rem;
+    border: 0;
+    border-radius: var(--qe-radius-lg);
+    padding: 1.75rem;
+    color: var(--qe-ink);
+    box-shadow: 0 12px 48px rgba(25, 37, 45, 0.25);
+}
+
+.qe-dialog::backdrop {
+    background: rgba(25, 37, 45, 0.45);
+}
+
+.qe-dialog form {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.75rem;
+}
+
+.qe-dialog p {
+    width: 100%;
+    font-size: 1.1rem;
+}
+
+.error-code {
+    font-size: 5rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--qe-muted-teal);
+}
+
+/* Workplace: redirect and staff tickets */
+.wp-side {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.wp-issue {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.wp-redirect {
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--qe-border);
+    padding-top: 1rem;
+}
+
+.wp-redirect summary {
+    font-weight: 600;
+    color: var(--qe-deep-teal);
+    cursor: pointer;
+}
+
+.wp-redirect form {
+    max-width: 26rem;
+    margin-top: 1rem;
+}
+
+@media (max-width: 800px) {
+    .admin {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-menu {
+        border-right: 0;
+        border-bottom: 1px solid var(--qe-border);
+        padding: 0.5rem 1rem;
+    }
+
+    .admin-menu ul {
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .admin-content {
+        padding: 1rem;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

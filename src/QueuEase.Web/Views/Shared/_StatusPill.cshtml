@@ -1,0 +1,12 @@
+@model TicketStatus
+@{
+    var style = Model switch
+    {
+        TicketStatus.Called => "called",
+        TicketStatus.InService => "inservice",
+        TicketStatus.Completed => "completed",
+        TicketStatus.NoShow => "noshow",
+        _ => "waiting",
+    };
+}
+<span class="qe-status qe-status-@style">@DisplayText.Of(Model)</span>

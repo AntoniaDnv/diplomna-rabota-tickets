@@ -14,11 +14,15 @@ public class TicketService : ITicketService
 
     private readonly QueuEaseDbContext db;
     private readonly TimeProvider time;
+    private readonly ITicketExpiryService expiry;
+    private readonly IQueueNotifier notifier;
 
-    public TicketService(QueuEaseDbContext db, TimeProvider time)
+    public TicketService(QueuEaseDbContext db, TimeProvider time, ITicketExpiryService expiry, IQueueNotifier notifier)
     {
         this.db = db;
         this.time = time;
+        this.expiry = expiry;
+        this.notifier = notifier;
     }
 
     // "A" + 7 → "A007". Numbers above 999 simply get a fourth digit ("A1000").
@@ -47,7 +51,22 @@ public class TicketService : ITicketService
             .FirstOrDefaultAsync();
     }
 
-    public async Task<OperationResult<IssuedTicketDto>> IssueAsync(string kioskToken, int serviceId)
+    public Task<OperationResult<IssuedTicketDto>> IssueAsync(string kioskToken, int serviceId)
+    {
+        var services = db.Services.Where(s => s.Location.KioskToken == kioskToken);
+        return IssueAsync(services, serviceId, TicketSource.Kiosk, employeeId: null);
+    }
+
+    public async Task<OperationResult<IssuedTicketDto>> IssueByStaffAsync(string employeeId, int serviceId)
+    {
+        var locationId = await db.LocationIdOfAsync(employeeId);
+        var services = db.Services.Where(s => s.LocationId == locationId);
+        return await IssueAsync(services, serviceId, TicketSource.Staff, employeeId);
+    }
+
+    // allowedServices: the services of the kiosk's or the employee's own location.
+    private async Task<OperationResult<IssuedTicketDto>> IssueAsync(
+        IQueryable<Service> allowedServices, int serviceId, TicketSource source, string? employeeId)
     {
         // Two kiosks can press at the same moment. The database notices it (RowVersion on DailyCounter,
         // unique index on the ticket number) and we simply try again with fresh data (spec 9.1).
@@ -56,18 +75,22 @@ public class TicketService : ITicketService
             var now = time.GetUtcNow().UtcDateTime;
             var today = SofiaTime.DateOf(now);
 
-            var service = await db.Services
+            var service = await allowedServices
                 .Where(s => s.Id == serviceId
                     && s.IsActive
-                    && s.Location.KioskToken == kioskToken
                     && s.Location.IsActive
                     && s.Location.Organization.Status == OrganizationStatus.Active)
-                .Select(s => new { s.Id, s.LocationId, s.Name, s.Prefix })
+                .Select(s => new { s.Id, s.LocationId, s.Name, s.Prefix, s.Location.AutoPrint })
                 .FirstOrDefaultAsync();
 
             if (service == null)
             {
                 return OperationResult<IssuedTicketDto>.Failure("Услугата не е намерена.");
+            }
+
+            if (attempt == 1)
+            {
+                await expiry.ExpireOldTicketsAsync(service.LocationId);
             }
 
             // One row per location + service + day keeps the last number. The first ticket of the day creates it.
@@ -91,20 +114,27 @@ public class TicketService : ITicketService
                 SequenceNumber = dailyCounter.LastNumber,
                 DisplayNumber = FormatDisplayNumber(service.Prefix, dailyCounter.LastNumber),
                 Status = TicketStatus.Waiting,
-                Source = TicketSource.Kiosk,
+                Source = source,
                 IssuedAt = now,
                 QueuedAt = now,
             };
-            ticket.Events.Add(new TicketEvent { Type = TicketEventType.Issued, ToServiceId = service.Id, OccurredAt = now });
+            ticket.Events.Add(new TicketEvent
+            {
+                Type = TicketEventType.Issued,
+                ToServiceId = service.Id,
+                EmployeeId = employeeId,
+                OccurredAt = now,
+            });
             db.Tickets.Add(ticket);
 
             try
             {
                 // One SaveChanges = one transaction: the new number and the ticket are saved together or not at all.
                 await db.SaveChangesAsync();
+                await notifier.QueueChangedAsync(service.LocationId);
 
                 return OperationResult<IssuedTicketDto>.Success(
-                    new IssuedTicketDto(ticket.Id, ticket.DisplayNumber, service.Name, SofiaTime.ToLocal(now)));
+                    new IssuedTicketDto(ticket.Id, ticket.DisplayNumber, service.Name, SofiaTime.ToLocal(now), service.AutoPrint));
             }
             catch (DbUpdateConcurrencyException)
             {
@@ -122,15 +152,27 @@ public class TicketService : ITicketService
         return OperationResult<IssuedTicketDto>.Failure("Моля, опитайте отново.");
     }
 
-    public async Task<IssuedTicketDto?> GetIssuedTicketAsync(string kioskToken, int ticketId)
+    public Task<IssuedTicketDto?> GetIssuedTicketAsync(string kioskToken, int ticketId)
+    {
+        return FindIssuedTodayAsync(db.Tickets.Where(t => t.Location.KioskToken == kioskToken), ticketId);
+    }
+
+    public async Task<IssuedTicketDto?> GetIssuedTicketForStaffAsync(string employeeId, int ticketId)
+    {
+        var locationId = await db.LocationIdOfAsync(employeeId);
+        return await FindIssuedTodayAsync(db.Tickets.Where(t => t.LocationId == locationId), ticketId);
+    }
+
+    private async Task<IssuedTicketDto?> FindIssuedTodayAsync(IQueryable<Ticket> tickets, int ticketId)
     {
         var today = SofiaTime.DateOf(time.GetUtcNow().UtcDateTime);
 
         // Only today's tickets: ticket ids are sequential, so without this check
         // anyone with the kiosk link could browse the whole history by changing the id.
-        return await db.Tickets
-            .Where(t => t.Id == ticketId && t.Location.KioskToken == kioskToken && t.IssueDate == today)
-            .Select(t => new IssuedTicketDto(t.Id, t.DisplayNumber, t.IssuedService.Name, SofiaTime.ToLocal(t.IssuedAt)))
+        return await tickets
+            .Where(t => t.Id == ticketId && t.IssueDate == today)
+            .Select(t => new IssuedTicketDto(
+                t.Id, t.DisplayNumber, t.IssuedService.Name, SofiaTime.ToLocal(t.IssuedAt), t.Location.AutoPrint))
             .FirstOrDefaultAsync();
     }
 }

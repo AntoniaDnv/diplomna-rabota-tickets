@@ -11,6 +11,7 @@ public record WorkplaceDto(
     ActiveTicketDto? ActiveTicket,
     IReadOnlyList<QueueCountDto> Queues,
     IReadOnlyList<FreeCounterDto> FreeCounters,
+    IReadOnlyList<ServiceOptionDto> Services,
     int ServedToday,
     int NoShowsToday)
 {
@@ -20,8 +21,11 @@ public record WorkplaceDto(
 }
 
 // WaitedMinutes = from joining the queue until being called.
-public record ActiveTicketDto(string DisplayNumber, string ServiceName, string Prefix, TicketStatus Status, int WaitedMinutes);
+public record ActiveTicketDto(string DisplayNumber, int ServiceId, string ServiceName, string Prefix, TicketStatus Status, int WaitedMinutes);
 
 public record QueueCountDto(string ServiceName, string Prefix, int Waiting);
 
 public record FreeCounterDto(int Id, string Name);
+
+// A service the employee can redirect to or issue a ticket for.
+public record ServiceOptionDto(int Id, string Name, string Prefix);

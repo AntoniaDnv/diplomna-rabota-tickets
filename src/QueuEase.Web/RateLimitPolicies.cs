@@ -4,4 +4,5 @@ namespace QueuEase.Web;
 public static class RateLimitPolicies
 {
     public const string Kiosk = "kiosk";
+    public const string Signup = "signup";
 }

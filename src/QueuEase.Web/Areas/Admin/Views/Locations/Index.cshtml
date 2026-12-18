@@ -1,0 +1,51 @@
+@model IReadOnlyList<LocationRowDto>
+@{
+    ViewData["Title"] = "Обекти";
+}
+
+<div class="page-head">
+    <h1 class="h3">Обекти</h1>
+    <a asp-action="Create" class="btn btn-primary">Нов обект</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <p class="qe-card qe-muted">Още нямате обекти. Създайте първия, а след това добавете неговия управител.</p>
+}
+else
+{
+    <div class="table-card">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Обект</th>
+                    <th>Адрес</th>
+                    <th class="text-end">Активни услуги</th>
+                    <th class="text-end">Активни гишета</th>
+                    <th>Състояние</th>
+                    <th><span class="visually-hidden">Действия</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var location in Model)
+                {
+                    <tr>
+                        <td class="fw-bold">@location.Name</td>
+                        <td>@location.Address</td>
+                        <td class="text-end">@location.ActiveServices</td>
+                        <td class="text-end">@location.ActiveCounters</td>
+                        <td><span class="qe-status qe-status-@(location.IsActive ? "completed" : "waiting")">@(location.IsActive ? "Активен" : "Неактивен")</span></td>
+                        <td class="row-actions">
+                            <a asp-action="Edit" asp-route-id="@location.Id" class="btn btn-outline-primary btn-sm">Редактирай</a>
+                            <form asp-action="SetActive" asp-route-id="@location.Id" method="post" data-once
+                                  data-confirm="@(location.IsActive ? $"Да се деактивира ли „{location.Name}“? Гишетата ще се затворят, а киоскът и таблото ще спрат." : null)">
+                                <input type="hidden" name="isActive" value="@(location.IsActive ? "false" : "true")" />
+                                <button type="submit" class="btn btn-sm @(location.IsActive ? "btn-outline-danger" : "btn-primary")">@(location.IsActive ? "Деактивирай" : "Активирай")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

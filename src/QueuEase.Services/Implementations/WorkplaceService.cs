@@ -6,6 +6,7 @@ using QueuEase.Services.Common;
 using QueuEase.Services.Contracts;
 using QueuEase.Services.Models;
 using QueuEase.Services.State;
+using QueuEase.Services.Strategies;
 
 namespace QueuEase.Services.Implementations;
 
@@ -15,11 +16,22 @@ public class WorkplaceService : IWorkplaceService
 
     private readonly QueuEaseDbContext db;
     private readonly TimeProvider time;
+    private readonly ITicketExpiryService expiry;
+    private readonly IQueueNotifier notifier;
+    private readonly IEnumerable<ICallingStrategy> strategies;
 
-    public WorkplaceService(QueuEaseDbContext db, TimeProvider time)
+    public WorkplaceService(
+        QueuEaseDbContext db,
+        TimeProvider time,
+        ITicketExpiryService expiry,
+        IQueueNotifier notifier,
+        IEnumerable<ICallingStrategy> strategies)
     {
         this.db = db;
         this.time = time;
+        this.expiry = expiry;
+        this.notifier = notifier;
+        this.strategies = strategies;
     }
 
     public async Task<WorkplaceDto> GetStateAsync(string employeeId)
@@ -28,6 +40,12 @@ public class WorkplaceService : IWorkplaceService
             .Where(u => u.Id == employeeId)
             .Select(u => new { u.FullName, u.LocationId })
             .FirstAsync();
+
+        if (employee.LocationId is int locationId)
+        {
+            // Example: yesterday's ticket nobody finished would block the counter this morning.
+            await expiry.ExpireOldTicketsAsync(locationId);
+        }
 
         var counter = await db.Counters
             .Where(c => c.CurrentEmployeeId == employeeId)
@@ -42,11 +60,11 @@ public class WorkplaceService : IWorkplaceService
                 .Select(c => new FreeCounterDto(c.Id, c.Name))
                 .ToListAsync();
 
-            return new WorkplaceDto(employee.FullName, null, null, [], freeCounters, 0, 0);
+            return new WorkplaceDto(employee.FullName, null, null, [], freeCounters, [], 0, 0);
         }
 
-        var active = await ActiveTicketsOf(counter.Id)
-            .Select(t => new { t.DisplayNumber, ServiceName = t.Service.Name, t.Service.Prefix, t.Status, t.QueuedAt, t.CalledAt })
+        var active = await TicketMoves.ActiveTicketsOf(db, counter.Id)
+            .Select(t => new { t.ServiceId, t.DisplayNumber, ServiceName = t.Service.Name, t.Service.Prefix, t.Status, t.QueuedAt, t.CalledAt })
             .FirstOrDefaultAsync();
 
         // How long the visitor waited: from joining the queue until being called.
@@ -54,6 +72,7 @@ public class WorkplaceService : IWorkplaceService
             ? null
             : new ActiveTicketDto(
                 active.DisplayNumber,
+                active.ServiceId,
                 active.ServiceName,
                 active.Prefix,
                 active.Status,
@@ -78,12 +97,19 @@ public class WorkplaceService : IWorkplaceService
                 cs.Service.Tickets.Count(t => t.Status == TicketStatus.Waiting)))
             .ToListAsync();
 
-        return new WorkplaceDto(employee.FullName, counter.Name, activeTicket, queues, [], servedToday, noShowsToday);
+        // For "redirect to" and "issue a ticket".
+        var services = await db.Services
+            .Where(s => s.LocationId == employee.LocationId && s.IsActive)
+            .OrderBy(s => s.Id)
+            .Select(s => new ServiceOptionDto(s.Id, s.Name, s.Prefix))
+            .ToListAsync();
+
+        return new WorkplaceDto(employee.FullName, counter.Name, activeTicket, queues, [], services, servedToday, noShowsToday);
     }
 
     public async Task<OperationResult> OpenCounterAsync(string employeeId, int counterId)
     {
-        var locationId = await db.Users.Where(u => u.Id == employeeId).Select(u => u.LocationId).FirstOrDefaultAsync();
+        var locationId = await db.LocationIdOfAsync(employeeId);
 
         try
         {
@@ -115,23 +141,14 @@ public class WorkplaceService : IWorkplaceService
             return OperationResult.Failure("Нямате отворено гише.");
         }
 
-        var activeTicket = await ActiveTicketsOf(counter.Id).FirstOrDefaultAsync();
-        if (activeTicket != null)
-        {
-            // Back to the queue with the same QueuedAt, so the next free counter calls it first (spec 7).
-            TicketStateMachine.EnsureCanMove(activeTicket.Status, TicketStatus.Waiting);
-            activeTicket.Status = TicketStatus.Waiting;
-            activeTicket.CounterId = null;
-            activeTicket.EmployeeId = null;
-            AddEvent(activeTicket, TicketEventType.ReturnedToQueue, employeeId);
-        }
-
-        counter.CurrentEmployeeId = null;
+        // The active ticket, if any, goes back to the queue with its place kept (spec 7).
+        await TicketMoves.ReleaseCounterAsync(db, counter, employeeId, time.GetUtcNow().UtcDateTime);
 
         try
         {
             // The ticket and the counter are saved together or not at all.
             await db.SaveChangesAsync();
+            await notifier.QueueChangedAsync(counter.LocationId);
             return OperationResult.Success();
         }
         catch (DbUpdateConcurrencyException)
@@ -146,7 +163,7 @@ public class WorkplaceService : IWorkplaceService
         {
             var counter = await db.Counters
                 .Where(c => c.CurrentEmployeeId == employeeId)
-                .Select(c => new { c.Id, c.LocationId, ServiceIds = c.CounterServices.Select(cs => cs.ServiceId).ToList() })
+                .Select(c => new { c.Id, c.LocationId, c.CallingMode, ServiceIds = c.CounterServices.Select(cs => cs.ServiceId).ToList() })
                 .FirstOrDefaultAsync();
 
             if (counter == null)
@@ -154,18 +171,24 @@ public class WorkplaceService : IWorkplaceService
                 return OperationResult<string>.Failure("Първо отворете гише.");
             }
 
-            if (await ActiveTicketsOf(counter.Id).AnyAsync())
+            if (attempt == 1)
+            {
+                await expiry.ExpireOldTicketsAsync(counter.LocationId);
+            }
+
+            if (await TicketMoves.ActiveTicketsOf(db, counter.Id).AnyAsync())
             {
                 return OperationResult<string>.Failure("Първо приключете текущия талон.");
             }
 
-            // Arrival order (spec 4.3): the oldest waiting ticket of all services this counter serves.
-            var ticket = await db.Tickets
-                .Where(t => t.LocationId == counter.LocationId
-                    && t.Status == TicketStatus.Waiting
-                    && counter.ServiceIds.Contains(t.ServiceId))
-                .OrderBy(t => t.QueuedAt)
-                .ThenBy(t => t.Id)
+            var waiting = db.Tickets.Where(t => t.LocationId == counter.LocationId
+                && t.Status == TicketStatus.Waiting
+                && counter.ServiceIds.Contains(t.ServiceId));
+
+            // The counter's calling mode decides who is first (Strategy pattern, spec 4.3).
+            var strategy = strategies.Single(s => s.Mode == counter.CallingMode);
+            var ticket = await strategy
+                .Order(waiting, db.CounterServices.Where(cs => cs.CounterId == counter.Id))
                 .FirstOrDefaultAsync();
 
             if (ticket == null)
@@ -183,6 +206,7 @@ public class WorkplaceService : IWorkplaceService
             try
             {
                 await db.SaveChangesAsync();
+                await notifier.QueueChangedAsync(counter.LocationId);
                 return OperationResult<string>.Success(ticket.DisplayNumber);
             }
             catch (DbUpdateConcurrencyException)
@@ -216,13 +240,64 @@ public class WorkplaceService : IWorkplaceService
         return MoveActiveTicketAsync(employeeId, TicketStatus.NoShow, TicketEventType.NoShow);
     }
 
+    public async Task<OperationResult> ReturnToQueueAsync(string employeeId)
+    {
+        var ticket = await FindActiveTicketAsync(employeeId);
+        if (ticket == null)
+        {
+            return OperationResult.Failure("Нямате активен талон.");
+        }
+
+        TicketMoves.ReturnToQueue(ticket, employeeId, time.GetUtcNow().UtcDateTime);
+        return await SaveTicketAsync(ticket);
+    }
+
+    public async Task<OperationResult> RedirectAsync(string employeeId, int serviceId, bool toEndOfQueue)
+    {
+        var ticket = await FindActiveTicketAsync(employeeId);
+        if (ticket == null)
+        {
+            return OperationResult.Failure("Нямате активен талон.");
+        }
+
+        if (serviceId == ticket.ServiceId)
+        {
+            return OperationResult.Failure("Талонът вече е за тази услуга. Използвайте „Върни в опашката“.");
+        }
+
+        // Only an active service of the same location; the id comes from the browser.
+        var isAllowed = await db.Services.AnyAsync(s =>
+            s.Id == serviceId && s.LocationId == ticket.LocationId && s.IsActive);
+        if (!isAllowed)
+        {
+            return OperationResult.Failure("Изберете активна услуга от списъка.");
+        }
+
+        var now = time.GetUtcNow().UtcDateTime;
+        ticket.Events.Add(new TicketEvent
+        {
+            Type = TicketEventType.Redirected,
+            FromServiceId = ticket.ServiceId,
+            ToServiceId = serviceId,
+            EmployeeId = employeeId,
+            OccurredAt = now,
+        });
+
+        // The number stays the same; only the queue changes (spec 4.1).
+        TicketMoves.FreeFromCounter(ticket);
+        ticket.ServiceId = serviceId;
+        if (toEndOfQueue)
+        {
+            ticket.QueuedAt = now;
+        }
+
+        return await SaveTicketAsync(ticket);
+    }
+
     // Start, Complete and No-show differ only in the target status, the time column and the event.
     private async Task<OperationResult> MoveActiveTicketAsync(string employeeId, TicketStatus to, TicketEventType eventType)
     {
-        var ticket = await db.Tickets.FirstOrDefaultAsync(t =>
-            t.Counter!.CurrentEmployeeId == employeeId
-            && (t.Status == TicketStatus.Called || t.Status == TicketStatus.InService));
-
+        var ticket = await FindActiveTicketAsync(employeeId);
         if (ticket == null)
         {
             return OperationResult.Failure("Нямате активен талон.");
@@ -245,23 +320,28 @@ public class WorkplaceService : IWorkplaceService
 
         ticket.Status = to;
         AddEvent(ticket, eventType, employeeId);
+        return await SaveTicketAsync(ticket);
+    }
 
+    private Task<Ticket?> FindActiveTicketAsync(string employeeId)
+    {
+        return db.Tickets.FirstOrDefaultAsync(t =>
+            t.Counter!.CurrentEmployeeId == employeeId
+            && (t.Status == TicketStatus.Called || t.Status == TicketStatus.InService));
+    }
+
+    private async Task<OperationResult> SaveTicketAsync(Ticket ticket)
+    {
         try
         {
             await db.SaveChangesAsync();
+            await notifier.QueueChangedAsync(ticket.LocationId);
             return OperationResult.Success();
         }
         catch (DbUpdateConcurrencyException)
         {
             return OperationResult.Failure("Талонът беше променен междувременно. Опреснете страницата.");
         }
-    }
-
-    // Called or InService at this counter; the database allows at most one.
-    private IQueryable<Ticket> ActiveTicketsOf(int counterId)
-    {
-        return db.Tickets.Where(t => t.CounterId == counterId
-            && (t.Status == TicketStatus.Called || t.Status == TicketStatus.InService));
     }
 
     private void AddEvent(Ticket ticket, TicketEventType type, string employeeId)

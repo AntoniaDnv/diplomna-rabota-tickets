@@ -1,0 +1,11 @@
+@model StaffListViewModel
+@{
+    ViewData["Title"] = "Управители";
+}
+
+<div class="page-head">
+    <h1 class="h3">Управители</h1>
+    <a asp-action="Create" class="btn btn-primary">Нов управител</a>
+</div>
+
+<partial name="_StaffList" />

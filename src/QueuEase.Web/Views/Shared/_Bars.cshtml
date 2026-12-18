@@ -1,0 +1,14 @@
+@model IReadOnlyList<CountDto>
+@{
+    var max = Math.Max(1, Model.Select(c => c.Count).DefaultIfEmpty().Max());
+}
+<ul class="chart-bars">
+    @foreach (var bar in Model)
+    {
+        <li title="@bar.Label: @bar.Count">
+            <span class="chart-label">@bar.Label</span>
+            <span class="chart-track"><span class="chart-bar" style="width: @(bar.Count * 100 / max)%"></span></span>
+            <span class="chart-value">@bar.Count</span>
+        </li>
+    }
+</ul>
