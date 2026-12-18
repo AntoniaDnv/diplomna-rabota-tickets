@@ -12,7 +12,6 @@
 - [Документация на дипломния проект](12V_Antonia_Dineva_Diplomen_Proekt.docx)
 - [Техническа спецификация](docs/specification.md)
 - [Проучване на сходни системи](docs/research.md)
-- [Ръчна проверка стъпка по стъпка](docs/e2e-checklist.md)
 
 ## Напредък
 
