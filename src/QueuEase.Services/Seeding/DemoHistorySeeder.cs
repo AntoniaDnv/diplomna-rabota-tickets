@@ -9,7 +9,8 @@ using QueuEase.Services.Implementations;
 namespace QueuEase.Services.Seeding;
 
 // Invented tickets for the last two weeks, so the reports of the demo location are not empty (spec 11.2).
-// Runs once, and only when demo data is turned on.
+// Runs at every start, but only when demo data is turned on, and fills only the past days that have no tickets.
+// So the last two weeks are never empty, however long ago the database was created.
 public static class DemoHistorySeeder
 {
     public const int Days = 14;
@@ -21,13 +22,6 @@ public static class DemoHistorySeeder
             .Include(l => l.Services)
             .Include(l => l.Counters).ThenInclude(c => c.CounterServices)
             .FirstAsync(l => l.Organization.Name == DemoDataSeeder.OrganizationName);
-
-        // Tickets older than 10 days: the history is already there, or the location has a real one.
-        var limit = today.AddDays(-10);
-        if (await db.Tickets.AnyAsync(t => t.LocationId == location.Id && t.IssueDate < limit))
-        {
-            return;
-        }
 
         var employeeIds = await db.Users
             .Where(u => u.LocationId == location.Id && u.Email!.StartsWith("employee") && u.Email.EndsWith(DemoUserSeeder.EmailDomain))
@@ -45,9 +39,6 @@ public static class DemoHistorySeeder
             .Distinct()
             .ToListAsync();
 
-        // A fixed seed gives the same numbers on every computer.
-        var random = new Random(2026);
-
         for (var daysAgo = Days; daysAgo >= 1; daysAgo--)
         {
             var date = today.AddDays(-daysAgo);
@@ -55,6 +46,9 @@ public static class DemoHistorySeeder
             {
                 continue;
             }
+
+            // A fixed seed per day gives the same numbers for the same day on every computer.
+            var random = new Random(date.DayNumber);
 
             foreach (var service in location.Services.Where(s => s.IsActive))
             {
